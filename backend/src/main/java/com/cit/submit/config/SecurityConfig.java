@@ -1,6 +1,8 @@
 package com.cit.submit.config;
 
-import com.cit.submit.security.JwtAuthenticationFilter;
+import java.util.Arrays;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,8 +17,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.Arrays;
-import java.util.List;
+import com.cit.submit.security.JwtAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -41,8 +42,17 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/consultations/**").authenticated()
                         .requestMatchers("/api/schedules/**").authenticated()
-                        .requestMatchers("/api/admin/**").hasAuthority("ADMIN")
-                        .anyRequest().authenticated())
+                        
+                        // Admin and Teacher can access student imports
+                           .requestMatchers(
+                               "/api/admin/student-imports",
+                               "/api/admin/student-imports/**"
+                            ).hasAnyRole("ADMIN", "TEACHER")
+                        
+                           // Other admin endpoints remain admin-only
+                           .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+.anyRequest().authenticated())
                 // Add JWT filter
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
