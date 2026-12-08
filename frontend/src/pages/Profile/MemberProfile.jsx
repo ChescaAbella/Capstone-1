@@ -1,12 +1,19 @@
-import { useState, useEffect } from 'react';
+
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Alert } from '../../components/Alert';
 import '../Profile.css';
 
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
 const MemberProfile = ({ userId }) => {
-  const { user, updateUser } = useAuth();
+  const { user, token, updateUser } = useAuth();
+
+  const currentUserId = userId || user?.id;
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -14,6 +21,7 @@ const MemberProfile = ({ userId }) => {
     team: '',
     phone: '',
   });
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -23,60 +31,96 @@ const MemberProfile = ({ userId }) => {
   const [uploading, setUploading] = useState(false);
   const [showDeactivateModal, setShowDeactivateModal] = useState(false);
 
-  useEffect(() => {
-    fetchProfile();
-  }, [userId]);
+  // Authentication headers for backend requests
+  const getAuthHeaders = useCallback((includeContentType = true) => {
+    const headers = {
+      'X-User-Id': String(currentUserId),
+    };
 
-  const fetchProfile = async () => {
-    if (!userId) return;
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    if (includeContentType) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    return headers;
+  }, [currentUserId, token]);
+
+  // Load profile
+  const fetchProfile = useCallback(async () => {
+    if (!currentUserId) {
+      setLoading(false);
+      return;
+    }
 
     try {
       setLoading(true);
+      setError('');
+
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/users/${userId}`,
+        `${API_BASE}/api/users/${currentUserId}`,
         {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: getAuthHeaders(),
         }
       );
 
       if (!response.ok) {
-        throw new Error('Failed to load profile');
+        const message = await response.text();
+        throw new Error(
+          message || `Failed to load profile (${response.status})`
+        );
       }
 
       const data = await response.json();
+
       setFormData({
         name: data.name || '',
         email: data.email || '',
-        memberId: data.memberId || '',
-        team: data.team || '',
+        memberId: data.memberId || data.studentId || '',
+        team: data.team || data.teamCode || '',
         phone: data.phone || '',
       });
-      setAvatarPreview(data.photoUrl || null);
+
+      setAvatarPreview(data.photoUrl || data.pictureUrl || null);
     } catch (err) {
-      setError('Failed to load profile');
-      console.error(err);
+      console.error('Profile loading error:', err);
+      setError(err.message || 'Failed to load profile');
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentUserId, getAuthHeaders]);
 
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
+
+  // Handle input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   };
 
+  // Select profile photo
   const handleAvatarChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
+
     if (!file) return;
+
     setSelectedFile(file);
     setAvatarPreview(URL.createObjectURL(file));
   };
 
+  // Upload profile photo
   const handleAvatarUpload = async () => {
     if (!selectedFile) return;
+
     setError('');
     setSuccess('');
     setUploading(true);
@@ -86,34 +130,43 @@ const MemberProfile = ({ userId }) => {
       formDataObj.append('photo', selectedFile);
 
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/users/${userId}/photo`,
+        `${API_BASE}/api/users/${currentUserId}/photo`,
         {
           method: 'PUT',
+          headers: getAuthHeaders(false),
           body: formDataObj,
         }
       );
 
-      if (!response.ok) throw new Error('Failed to upload photo');
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(
+          message || `Failed to upload photo (${response.status})`
+        );
+      }
 
       const updatedProfile = await response.json();
+
       updateUser(updatedProfile);
       setSuccess('Profile photo updated successfully!');
       setSelectedFile(null);
     } catch (err) {
-      console.error(err);
-      setError('Failed to upload profile photo');
+      console.error('Photo upload error:', err);
+      setError(err.message || 'Failed to upload profile photo');
     } finally {
       setUploading(false);
     }
   };
 
+  // Update profile
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError('');
     setSuccess('');
 
-    if (!formData.name || !formData.memberId || !formData.team) {
-      setError('All fields are required');
+    if (!formData.name || !formData.team) {
+      setError('Name and team are required.');
       return;
     }
 
@@ -121,12 +174,10 @@ const MemberProfile = ({ userId }) => {
 
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/users/${userId}`,
+        `${API_BASE}/api/users/${currentUserId}`,
         {
           method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: getAuthHeaders(),
           body: JSON.stringify({
             name: formData.name,
             memberId: formData.memberId,
@@ -136,46 +187,62 @@ const MemberProfile = ({ userId }) => {
         }
       );
 
-      if (!response.ok) throw new Error('Failed to update profile');
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(
+          message || `Failed to update profile (${response.status})`
+        );
+      }
 
       const updatedProfile = await response.json();
+
       updateUser(updatedProfile);
       setSuccess('Profile updated successfully!');
-      setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
+      console.error('Profile update error:', err);
       setError(err.message || 'Failed to update profile');
     } finally {
       setSaving(false);
     }
   };
 
+  // Open deactivate confirmation
   const handleDeactivateAccount = () => {
     setShowDeactivateModal(true);
   };
 
+  // Deactivate account
   const confirmDeactivate = async () => {
     try {
       setError('');
       setSaving(true);
+
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/users/${userId}/deactivate`,
+        `${API_BASE}/api/users/${currentUserId}/deactivate`,
         {
           method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: getAuthHeaders(),
         }
       );
 
-      if (!response.ok) throw new Error('Failed to deactivate account');
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(
+          message || `Failed to deactivate account (${response.status})`
+        );
+      }
 
-      setSuccess('Account deactivated successfully. You will be logged out.');
+      setSuccess(
+        'Account deactivated successfully. You will be logged out.'
+      );
+
       setTimeout(() => {
         localStorage.clear();
         window.location.href = '/login';
       }, 2000);
     } catch (err) {
-      setError('Failed to deactivate account');
+      console.error('Account deactivation error:', err);
+      setError(err.message || 'Failed to deactivate account');
       setSaving(false);
       setShowDeactivateModal(false);
     }
@@ -184,7 +251,9 @@ const MemberProfile = ({ userId }) => {
   if (loading) {
     return (
       <div className="profile-container">
-        <div className="profile-loading">Loading profile...</div>
+        <div className="profile-loading">
+          Loading profile...
+        </div>
       </div>
     );
   }
@@ -205,7 +274,9 @@ const MemberProfile = ({ userId }) => {
         <div className="profile-info">
           <h2>{formData.name || 'Member'}</h2>
           <p className="profile-email">{formData.email}</p>
-          <span className="profile-role-badge">Member</span>
+          <span className="profile-role-badge">
+            {user?.role || 'Student'}
+          </span>
         </div>
 
         <div className="profile-avatar-actions">
@@ -272,18 +343,15 @@ const MemberProfile = ({ userId }) => {
                 type="email"
                 name="email"
                 value={formData.email}
-                disabled={true}
+                disabled
               />
 
               <Input
-                label="Member ID"
+                label="Student ID"
                 type="text"
                 name="memberId"
                 value={formData.memberId}
-                onChange={handleChange}
-                placeholder="2024-001"
-                disabled={true}
-                required
+                disabled
               />
 
               <Input
@@ -292,7 +360,7 @@ const MemberProfile = ({ userId }) => {
                 name="team"
                 value={formData.team}
                 onChange={handleChange}
-                placeholder="e.g., Team A"
+                placeholder="Your assigned team"
                 disabled={saving}
                 required
               />
@@ -303,7 +371,7 @@ const MemberProfile = ({ userId }) => {
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
-                placeholder="+1 (555) 123-4567"
+                placeholder="Enter your phone number"
                 disabled={saving}
               />
             </div>
@@ -322,9 +390,7 @@ const MemberProfile = ({ userId }) => {
                 variant="danger"
                 onClick={handleDeactivateAccount}
                 disabled={saving}
-                style={{
-                  marginTop: '10px',
-                }}
+                //style={{ marginTop: '10px' }}
               >
                 Deactivate My Account
               </Button>
@@ -337,10 +403,12 @@ const MemberProfile = ({ userId }) => {
             <span className="status-label">Status:</span>
             <span className="status-badge active">Active</span>
           </div>
+
           <div className="status-item">
             <span className="status-label">Role:</span>
-            <span>Member</span>
+            <span>{user?.role || 'STUDENT'}</span>
           </div>
+
           <div className="status-item">
             <span className="status-label">Team:</span>
             <span className="team-code">
@@ -350,13 +418,24 @@ const MemberProfile = ({ userId }) => {
         </div>
       </div>
 
+      {/* Deactivate Account Modal */}
       {showDeactivateModal && (
-        <div className="modal-overlay" onClick={() => setShowDeactivateModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="modal-overlay"
+          onClick={() => setShowDeactivateModal(false)}
+        >
+          <div
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2>Deactivate Account</h2>
+
             <p>
-              Are you sure you want to deactivate your account? You will be logged out and cannot access the system until reactivated by an administrator.
+              Are you sure you want to deactivate your account?
+              You will be logged out and cannot access the system
+              until reactivated by an administrator.
             </p>
+
             <div className="modal-actions">
               <Button
                 type="button"
@@ -366,6 +445,7 @@ const MemberProfile = ({ userId }) => {
               >
                 Cancel
               </Button>
+
               <Button
                 type="button"
                 variant="danger"

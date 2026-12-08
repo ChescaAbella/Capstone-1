@@ -1,140 +1,149 @@
+
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import DashboardLayout from '../Dashboard/DashboardLayout';
 import './History.css';
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
 const HistoryPage = () => {
-  const navigate = useNavigate();
+  const { user, token } = useAuth();
+
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
 
   useEffect(() => {
-    fetchSubmissions();
-  }, []);
+    const fetchSubmissions = async () => {
+      try {
+        setLoading(true);
+        setError('');
 
-  const fetchSubmissions = async () => {
-    try {
-      setLoading(true);
-      // Mock data - replace with actual API call
-      const mockSubmissions = [
-        {
-          id: 1,
-          title: 'Introduction to React',
-          course: 'WEB 101',
-          submittedDate: '2024-12-15',
-          submittedTime: '14:30',
-          dueDate: '2024-12-20',
-          status: 'completed',
-          fileName: 'React_Assignment.pdf',
-          fileSize: '2.5 MB',
-          grade: 'A',
-          feedback: 'Great implementation of hooks and state management!'
-        },
-        {
-          id: 2,
-          title: 'Data Structures Project',
-          course: 'CS 201',
-          submittedDate: '2024-12-10',
-          submittedTime: '09:15',
-          dueDate: '2024-12-12',
-          status: 'completed',
-          fileName: 'DataStructures.zip',
-          fileSize: '5.2 MB',
-          grade: 'A-',
-          feedback: 'Good work. Consider optimizing the search algorithm.'
-        },
-        {
-          id: 3,
-          title: 'Web Development Assignment',
-          course: 'WEB 301',
-          submittedDate: '2024-12-08',
-          submittedTime: '16:45',
-          dueDate: '2024-12-08',
-          status: 'submitted',
-          fileName: 'WebApp.zip',
-          fileSize: '8.1 MB',
-          grade: null,
-          feedback: 'Pending review'
-        },
-        {
-          id: 4,
-          title: 'Database Design',
-          course: 'DB 301',
-          submittedDate: '2024-12-05',
-          submittedTime: '11:20',
-          dueDate: '2024-12-10',
-          status: 'completed',
-          fileName: 'Database_Schema.pdf',
-          fileSize: '1.8 MB',
-          grade: 'B+',
-          feedback: 'Well-structured schema. Good normalization.'
-        },
-        {
-          id: 5,
-          title: 'Python Programming Task',
-          course: 'PY 101',
-          submittedDate: '2024-11-28',
-          submittedTime: '13:00',
-          dueDate: '2024-12-01',
-          status: 'completed',
-          fileName: 'PythonTask.py',
-          fileSize: '45 KB',
-          grade: 'A',
-          feedback: 'Excellent code quality and documentation!'
+        if (!user?.id) {
+          throw new Error('User information is unavailable. Please log in again.');
         }
-      ];
 
-      setSubmissions(mockSubmissions);
-      setError('');
-    } catch (err) {
-      setError('Failed to load submission history');
-      console.error('Error fetching submissions:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+        const response = await fetch(
+          `${API_BASE}/api/submissions/available`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-User-Id': String(user.id),
+              ...(token ? { Authorization: `Bearer ${token}` } : {})
+            }
+          }
+        );
+
+        if (!response.ok) {
+          const message = await response.text();
+          throw new Error(message || 'Failed to load submission history');
+        }
+
+        const data = await response.json();
+
+        // Only show assignments that the student has submitted.
+        // This includes SUBMITTED and GRADED assignments.
+        const studentHistory = (Array.isArray(data) ? data : [])
+          .filter((submission) =>
+            ['SUBMITTED', 'GRADED'].includes(
+              submission.studentSubmissionStatus
+            )
+          )
+          .sort((a, b) => {
+            return new Date(b.studentSubmittedAt || 0) -
+                   new Date(a.studentSubmittedAt || 0);
+          });
+
+        setSubmissions(studentHistory);
+
+      } catch (err) {
+        console.error('Error fetching submission history:', err);
+        setError(err.message || 'Failed to load submission history');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSubmissions();
+  }, [user?.id, token]);
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'completed':
+      case 'GRADED':
         return '#28a745';
-      case 'submitted':
+      case 'SUBMITTED':
         return '#ffc107';
-      case 'late':
-        return '#dc3545';
       default:
         return '#6c757d';
     }
   };
 
   const getStatusLabel = (status) => {
-    const labels = {
-      completed: 'Graded',
-      submitted: 'Under Review',
-      late: 'Late Submission'
-    };
-    return labels[status] || status;
+    switch (status) {
+      case 'GRADED':
+        return 'Graded';
+      case 'SUBMITTED':
+        return 'Under Review';
+      default:
+        return status || 'Unknown';
+    }
   };
 
-  const filteredSubmissions = filterStatus === 'all' 
-    ? submissions 
-    : submissions.filter(sub => sub.status === filterStatus);
+  const formatDate = (date) => {
+    if (!date) return 'Not available';
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return 'Not available';
+    }
+
+    return parsedDate.toLocaleDateString();
+  };
+
+  const formatDateTime = (date) => {
+    if (!date) return 'Not available';
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return 'Not available';
+    }
+
+    return parsedDate.toLocaleString();
+  };
+
+  const filteredSubmissions =
+    filterStatus === 'all'
+      ? submissions
+      : submissions.filter(
+          (submission) =>
+            submission.studentSubmissionStatus === filterStatus
+        );
 
   return (
     <DashboardLayout>
       <div className="history-page">
+
         <div className="history-header">
           <h1>Submission History</h1>
-          <p>View all your submitted assignments and grades</p>
+          <p>View your submitted assignments, grades, and teacher feedback</p>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && (
+          <div className="alert alert-error">
+            {error}
+          </div>
+        )}
 
         <div className="history-controls">
           <div className="filter-group">
-            <label htmlFor="status-filter">Filter by Status:</label>
+            <label htmlFor="status-filter">
+              Filter by Status:
+            </label>
+
             <select
               id="status-filter"
               value={filterStatus}
@@ -142,13 +151,14 @@ const HistoryPage = () => {
               className="filter-select"
             >
               <option value="all">All Submissions</option>
-              <option value="completed">Graded</option>
-              <option value="submitted">Under Review</option>
+              <option value="GRADED">Graded</option>
+              <option value="SUBMITTED">Under Review</option>
             </select>
           </div>
 
           <div className="result-count">
-            {filteredSubmissions.length} submission{filteredSubmissions.length !== 1 ? 's' : ''}
+            {filteredSubmissions.length} submission
+            {filteredSubmissions.length !== 1 ? 's' : ''}
           </div>
         </div>
 
@@ -161,80 +171,131 @@ const HistoryPage = () => {
           <div className="empty-state">
             <div className="empty-icon">📭</div>
             <h3>No submissions found</h3>
-            <p>Start submitting assignments to see them here</p>
+            <p>
+              Your submitted assignments will appear here.
+            </p>
           </div>
         ) : (
           <div className="submissions-container">
-            {filteredSubmissions.map((submission) => (
-              <div key={submission.id} className="submission-card">
-                <div className="submission-header">
-                  <div className="submission-title-group">
-                    <h3 className="submission-title">{submission.title}</h3>
-                    <span className="course-code">{submission.course}</span>
-                  </div>
-                  <span
-                    className="status-badge"
-                    style={{ backgroundColor: getStatusColor(submission.status) }}
-                  >
-                    {getStatusLabel(submission.status)}
-                  </span>
-                </div>
 
-                <div className="submission-meta">
-                  <div className="meta-item">
-                    <span className="meta-label">Submitted</span>
-                    <span className="meta-value">
-                      {new Date(submission.submittedDate).toLocaleDateString()} at {submission.submittedTime}
+            {filteredSubmissions.map((submission) => {
+              const status = submission.studentSubmissionStatus;
+              const isGraded = status === 'GRADED';
+
+              return (
+                <div
+                  key={submission.id}
+                  className="submission-card"
+                >
+
+                  <div className="submission-header">
+                    <div className="submission-title-group">
+                      <h3 className="submission-title">
+                        {submission.title}
+                      </h3>
+
+                      {submission.submissionType && (
+                        <span className="course-code">
+                          {submission.submissionType}
+                        </span>
+                      )}
+                    </div>
+
+                    <span
+                      className="status-badge"
+                      style={{
+                        backgroundColor: getStatusColor(status)
+                      }}
+                    >
+                      {getStatusLabel(status)}
                     </span>
                   </div>
-                  <div className="meta-item">
-                    <span className="meta-label">Due Date</span>
-                    <span className="meta-value">
-                      {new Date(submission.dueDate).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <div className="meta-item">
-                    <span className="meta-label">File</span>
-                    <span className="meta-value">{submission.fileName} ({submission.fileSize})</span>
-                  </div>
-                </div>
 
-                <div className="submission-content">
-                  {submission.grade && (
-                    <div className="grade-section">
-                      <div className="grade-box">
-                        <span className="grade-label">Grade</span>
-                        <span className="grade-value">{submission.grade}</span>
+                  <div className="submission-meta">
+
+                    <div className="meta-item">
+                      <span className="meta-label">
+                        Submitted
+                      </span>
+                      <span className="meta-value">
+                        {formatDateTime(submission.studentSubmittedAt)}
+                      </span>
+                    </div>
+
+                    <div className="meta-item">
+                      <span className="meta-label">
+                        Due Date
+                      </span>
+                      <span className="meta-value">
+                        {formatDate(submission.dueDate)}
+                      </span>
+                    </div>
+
+                    <div className="meta-item">
+                      <span className="meta-label">
+                        File
+                      </span>
+                      <span className="meta-value">
+                        {submission.studentFileName || 'No file information'}
+                      </span>
+                    </div>
+
+                  </div>
+
+                  <div className="submission-content">
+
+                    {isGraded && (
+                      <>
+                        <div className="grade-section">
+                          <div className="grade-box">
+                            <span className="grade-label">
+                              Grade
+                            </span>
+
+                            <span className="grade-value">
+                              {submission.studentGrade !== null &&
+                               submission.studentGrade !== undefined
+                                ? `${submission.studentGrade}/100`
+                                : 'Not available'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="feedback-section">
+                          <h4 className="feedback-label">
+                            Teacher Feedback
+                          </h4>
+
+                          <p className="feedback-text">
+                            {submission.studentFeedback ||
+                              'No feedback provided by the teacher.'}
+                          </p>
+                        </div>
+                      </>
+                    )}
+
+                    {!isGraded && (
+                      <div className="feedback-section">
+                        <h4 className="feedback-label">
+                          Status Update
+                        </h4>
+
+                        <p className="feedback-text">
+                          Your assignment has been submitted and is
+                          waiting for your teacher to review it.
+                        </p>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {submission.feedback && (
-                    <div className="feedback-section">
-                      <h4 className="feedback-label">
-                        {submission.status === 'submitted' ? 'Status Update' : 'Feedback'}
-                      </h4>
-                      <p className="feedback-text">{submission.feedback}</p>
-                    </div>
-                  )}
-                </div>
+                  </div>
 
-                <div className="submission-actions">
-                  <button className="action-btn download-btn">
-                    <span className="icon">⬇️</span>
-                    Download Submission
-                  </button>
-                  {submission.grade && (
-                    <button className="action-btn details-btn">
-                      <span className="icon">📄</span>
-                      View Detailed Feedback
-                    </button>
-                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
+
           </div>
         )}
+
       </div>
     </DashboardLayout>
   );

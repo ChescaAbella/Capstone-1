@@ -1,17 +1,24 @@
+
 package com.cit.submit.service;
+
+import java.util.Collections;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
 
 import com.cit.submit.dto.LoginResponse;
 import com.cit.submit.dto.RegisterRequest;
+import com.cit.submit.dto.StudentImportResponse;
 import com.cit.submit.model.User;
 import com.cit.submit.model.UserRole;
 import com.cit.submit.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import java.time.LocalDateTime;
-import java.util.Base64;
-import java.util.UUID;
-import java.util.Map;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 
 @Service
 public class AuthService {
@@ -22,198 +29,296 @@ public class AuthService {
     @Autowired
     private StudentImportService studentImportService;
 
-    public LoginResponse login(String email, String password) throws Exception {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new Exception("User not found"));
+    @Value("${google.client-id:}")
+    private String googleClientId;
 
-        if (!user.getEmailVerified()) {
-            throw new Exception("Email not verified. Please check your email for verification link.");
-        }
+    private final BCryptPasswordEncoder passwordEncoder =
+            new BCryptPasswordEncoder();
 
-        if (user.getPasswordHash() != null && !user.getPasswordHash().equals(password)) {
-            throw new Exception("Invalid password");
-        }
 
-        String token = generateToken(user);
+    // ==========================================
+    // ADMIN EMAIL/PASSWORD LOGIN
+    // ==========================================
 
-        return new LoginResponse(token, new LoginResponse.UserInfo(
-                user.getId(),
-                user.getEmail(),
-                user.getRole().toString(),
-                user.getName()
-        ));
+public LoginResponse login(String email, String password)
+        throws Exception {
+
+    if (email == null || email.isBlank()) {
+        throw new Exception("Email is required.");
     }
 
-    public LoginResponse registerManual(RegisterRequest request) throws Exception {
-        // Validate institutional email domain
-        if (!EmailValidationService.isValidInstitutionalEmail(request.getEmail())) {
-            throw new Exception("Please use an institutional email address (@school.edu)");
-        }
-
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new Exception("Email already registered");
-        }
-
-        if (request.getPassword() == null || request.getPassword().length() < 6) {
-            throw new Exception("Password must be at least 6 characters");
-        }
-
-        // Create unverified user
-        User user = new User();
-        user.setEmail(request.getEmail());
-        user.setPasswordHash(request.getPassword());
-        user.setName(request.getName());
-        user.setStudentId(request.getStudentId());
-        user.setTeamCode(request.getTeamCode());
-        user.setRole(UserRole.STUDENT); // Default role
-        user.setEmailVerified(false);
-        user.setAuthProvider("email");
-        user.setAccountStatus("PENDING");
-
-        user = userRepository.save(user);
-
-        // In production, send verification email via Gmail API
-        // String verificationLink = "http://localhost:5173/verify?token=" + user.getVerificationToken();
-        // sendVerificationEmail(user.getEmail(), user.getName(), verificationLink);
-
-        return new LoginResponse(null, new LoginResponse.UserInfo(
-                user.getId(),
-                user.getEmail(),
-                user.getRole().toString(),
-                user.getName()
-        ));
+    if (password == null || password.isBlank()) {
+        throw new Exception("Password is required.");
     }
 
-    public LoginResponse registerOAuth(String email, String name, String oauthProvider) throws Exception {
-        // Validate institutional email domain
-        if (!EmailValidationService.isValidInstitutionalEmail(email)) {
-            throw new Exception("Please use an institutional email address");
-        }
+    email = email.trim().toLowerCase();
 
-        User user = userRepository.findByEmail(email).orElse(null);
+    User user = userRepository.findByEmail(email)
+            .orElseThrow(() ->
+                    new Exception("Invalid email or password."));
 
-        if (user == null) {
-            // Create new user with OAuth
-            user = new User();
-            user.setEmail(email);
-            user.setName(name);
-            user.setAuthProvider(oauthProvider);
-            user.setRole(UserRole.STUDENT); // Default role
-            user.setEmailVerified(true); // OAuth verified automatically
-            user.setAccountStatus("ACTIVE");
-            user = userRepository.save(user);
-        } else if (!user.getEmailVerified()) {
-            // Verify existing unverified user
-            user.setEmailVerified(true);
-            user.setAuthProvider(oauthProvider);
-            user.setAccountStatus("ACTIVE");
-            user = userRepository.save(user);
-        }
-
-        String token = generateToken(user);
-
-        return new LoginResponse(token, new LoginResponse.UserInfo(
-                user.getId(),
-                user.getEmail(),
-                user.getRole().toString(),
-                user.getName()
-        ));
+    // Only Admin can use email/password login
+    if (user.getRole() != UserRole.ADMIN) {
+        throw new Exception(
+                "Please use Google login for your account.");
     }
 
-    public LoginResponse authenticateWithGoogle(String googleToken) throws Exception {
-        try {
-            // Decode the Google JWT token (already verified by Google frontend)
-            // Format: header.payload.signature
-            String[] parts = googleToken.split("\\.");
-            if (parts.length != 3) {
-                throw new Exception("Invalid token format");
-            }
+   if (!Boolean.TRUE.equals(user.getActive()) ||
+        (user.getAccountStatus() != null &&
+         !user.getAccountStatus().equalsIgnoreCase("ACTIVE") &&
+         !user.getAccountStatus().equalsIgnoreCase("APPROVED"))) {
 
-            // Decode the payload (second part)
-            String payload = new String(Base64.getUrlDecoder().decode(parts[1]));
-            
-            // Parse JSON payload
-            ObjectMapper objectMapper = new ObjectMapper();
-            Map<String, Object> tokenPayload = objectMapper.readValue(payload, Map.class);
+    throw new Exception("Your account is inactive.");
+}
 
-            // Extract user information from token
-            String email = (String) tokenPayload.get("email");
-            String name = (String) tokenPayload.get("name");
-            String picture = (String) tokenPayload.get("picture");
+    if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+        throw new Exception("Email not verified.");
+    }
 
-            if (email == null) {
-                throw new Exception("Email not found in token");
-            }
+    if (user.getPasswordHash() == null ||
+            !passwordEncoder.matches(
+                    password, user.getPasswordHash())) {
+        throw new Exception("Invalid email or password.");
+    }
 
-            // Validate institutional email
-            if (!EmailValidationService.isValidInstitutionalEmail(email)) {
-                throw new Exception("Please use an institutional email address");
-            }
+    String token = generateToken(user);
 
-            // Check if user exists
-            User user = userRepository.findByEmail(email).orElse(null);
-
-            if (user == null) {
-                // Create new user with Google OAuth
-                user = new User();
-                user.setEmail(email);
-                user.setName(name);
-                user.setAuthProvider("google");
-                user.setPictureUrl(picture);
-                user.setRole(UserRole.STUDENT);
-                user.setEmailVerified(true);
-                user.setAccountStatus("ACTIVE");
-                user.setPasswordHash(""); // OAuth users don't have password
-                
-                // Check if user's email is in imported students
-                try {
-                    com.cit.submit.dto.StudentImportResponse studentImport = studentImportService.getStudentByEmail(email);
-                    if (studentImport != null) {
-                        user.setTeamCode(studentImport.getTeamCode());
-                        user.setStudentId(studentImport.getStudentId());
-                        user.setRole(UserRole.STUDENT);
-                        // Mark student as registered
-                        studentImportService.markStudentAsRegistered(email);
-                    }
-                } catch (Exception e) {
-                    // Student not in import list - that's OK
-                }
-                
-                user = userRepository.save(user);
-            } else {
-                // Update existing user
-                user.setAuthProvider("google");
-                user.setEmailVerified(true);
-                user.setAccountStatus("ACTIVE");
-                if (picture != null) {
-                    user.setPictureUrl(picture);
-                }
-                user = userRepository.save(user);
-            }
-
-            // Generate backend JWT token
-            String token = generateToken(user);
-
-            return new LoginResponse(token, new LoginResponse.UserInfo(
+    return new LoginResponse(
+            token,
+            new LoginResponse.UserInfo(
                     user.getId(),
                     user.getEmail(),
                     user.getRole().toString(),
                     user.getName()
-            ));
+            )
+    );
+}
 
-        } catch (Exception e) {
-            throw new Exception("Google token verification failed: " + e.getMessage());
-        }
+    
+    // ==========================================
+    // STUDENT MANUAL REGISTRATION DISABLED
+    // ==========================================
+
+    public LoginResponse registerManual(RegisterRequest request)
+            throws Exception {
+
+        throw new Exception(
+                "Student registration is disabled. Please use Google login."
+        );
     }
+
+
+    // ==========================================
+    // OTHER OAUTH REGISTRATION DISABLED
+    // ==========================================
+
+    public LoginResponse registerOAuth(
+            String email,
+            String name,
+            String oauthProvider
+    ) throws Exception {
+
+        throw new Exception(
+                "Please use the authorized Google student login."
+        );
+    }
+
+
+    // ==========================================
+    // VERIFY GOOGLE ID TOKEN
+    // ==========================================
+
+    private GoogleIdToken.Payload verifyGoogleToken(String googleToken)
+            throws Exception {
+
+        if (googleClientId == null || googleClientId.isBlank()) {
+            throw new Exception(
+                    "Google Client ID is not configured in the backend."
+            );
+        }
+
+        if (googleToken == null || googleToken.isBlank()) {
+            throw new Exception("Google ID token is missing.");
+        }
+
+        GoogleIdTokenVerifier verifier =
+                new GoogleIdTokenVerifier.Builder(
+                        GoogleNetHttpTransport.newTrustedTransport(),
+                        GsonFactory.getDefaultInstance()
+                )
+                        .setAudience(
+                                Collections.singletonList(googleClientId)
+                        )
+                        .build();
+
+        GoogleIdToken idToken = verifier.verify(googleToken);
+
+        if (idToken == null) {
+            throw new Exception(
+                    "Invalid Google ID token. Please sign in again."
+            );
+        }
+
+        GoogleIdToken.Payload payload = idToken.getPayload();
+
+        // Check Google email verification
+        Object emailVerified = payload.get("email_verified");
+
+        if (!Boolean.TRUE.equals(emailVerified) &&
+                !"true".equalsIgnoreCase(
+                        String.valueOf(emailVerified)
+                )) {
+
+            throw new Exception(
+                    "Your Google email address has not been verified."
+            );
+        }
+
+        return payload;
+    }
+
+
+    // ==========================================
+    // STUDENT AND TEACHER GOOGLE LOGIN
+    // ==========================================
+   
+public LoginResponse authenticateWithGoogle(String googleToken)
+        throws Exception {
+
+    try {
+        // 1. Verify Google token
+        GoogleIdToken.Payload payload =
+                verifyGoogleToken(googleToken);
+
+        String email = payload.getEmail();
+        String name = (String) payload.get("name");
+        String picture = (String) payload.get("picture");
+
+        if (email == null || email.isBlank()) {
+            throw new Exception("Email not found in Google token.");
+        }
+
+        email = email.trim().toLowerCase();
+
+        // 2. Validate institutional email
+        if (!EmailValidationService.isValidInstitutionalEmail(email)) {
+            throw new Exception(
+                    "Please use an allowed institutional Google email.");
+        }
+
+        // 3. Find existing account
+        User user = userRepository.findByEmail(email)
+                .orElse(null);
+
+        // 4. Check account role
+        if (user != null && user.getRole() == UserRole.ADMIN) {
+            throw new Exception(
+                    "Administrators must use email and password login.");
+        }
+
+        StudentImportResponse studentImport = null;
+
+        if (user == null || user.getRole() == UserRole.STUDENT) {
+
+            // Students must be authorized by a teacher
+            studentImport =
+                    studentImportService.getStudentByEmail(email);
+
+            if (user == null) {
+                user = new User();
+                user.setEmail(email);
+                user.setRole(UserRole.STUDENT);
+                user.setPasswordHash(null);
+            }
+
+            user.setTeamCode(studentImport.getTeamCode());
+            user.setStudentId(studentImport.getStudentId());
+
+            // Mark student as registered after successful login
+        } else if (user.getRole() == UserRole.TEACHER) {
+
+            // Teacher must already be registered by Admin
+            if (user.getAccountStatus() != null &&
+                    !"ACTIVE".equalsIgnoreCase(user.getAccountStatus())) {
+                throw new Exception("Your teacher account is inactive.");
+            }
+
+            // Teachers do not use passwords
+            user.setPasswordHash(null);
+
+        } else {
+            throw new Exception("This account is not authorized.");
+        }
+
+        // 5. Update Google account information
+        user.setAuthProvider("google");
+        user.setEmailVerified(true);
+        user.setAccountStatus("ACTIVE");
+
+        if (name != null && !name.isBlank()) {
+            user.setName(name);
+        } else if (user.getName() == null || user.getName().isBlank()) {
+            user.setName(email.substring(0, email.indexOf("@")));
+        }
+
+        if (picture != null && !picture.isBlank()) {
+            user.setPictureUrl(picture);
+        }
+
+        // 6. Save account
+        user = userRepository.save(user);
+
+        // 7. Mark authorized student as registered
+        if (user.getRole() == UserRole.STUDENT) {
+            studentImportService.markStudentAsRegistered(email);
+        }
+
+        // 8. Generate token
+        String token = generateToken(user);
+
+        return new LoginResponse(
+                token,
+                new LoginResponse.UserInfo(
+                        user.getId(),
+                        user.getEmail(),
+                        user.getRole().toString(),
+                        user.getName()
+                )
+        );
+
+    } catch (Exception e) {
+        throw new Exception(
+                "Google login failed: " + e.getMessage(), e);
+    }
+}
+
+
+    // ==========================================
+    // EMAIL VERIFICATION
+    // ==========================================
 
     public void verifyEmail(String token) throws Exception {
-        // Note: The new User model doesn't have verification token field
-        // You may want to implement a separate token management service
-        throw new Exception("Email verification not implemented in new model");
+
+        throw new Exception(
+                "Email verification is not implemented."
+        );
     }
 
+
+    // ==========================================
+    // GENERATE AUTHENTICATION TOKEN
+    // ==========================================
+
     private String generateToken(User user) {
-        String payload = user.getId() + ":" + user.getEmail() + ":" + System.currentTimeMillis();
-        return Base64.getEncoder().encodeToString(payload.getBytes()) + "." + UUID.randomUUID().toString();
+
+        String payload =
+                user.getId() + ":" +
+                user.getEmail() + ":" +
+                System.currentTimeMillis();
+
+        return java.util.Base64.getEncoder()
+                .encodeToString(payload.getBytes())
+                + "." + UUID.randomUUID();
     }
+
 }

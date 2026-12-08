@@ -20,10 +20,10 @@ const Sidebar = ({ role }) => {
   const navItems = {
     STUDENT: [
       { icon: '📊', label: 'Dashboard', path: '/dashboard', action: () => navigate('/dashboard') },
-      { icon: '�', label: 'Assignments', path: '/student/assignments', action: () => navigate('/student/assignments') },
-      { icon: '�📋', label: 'Deliverables', path: '/student/deliverables', action: () => navigate('/student/deliverables') },
+      { icon: '📝', label: 'Assignments', path: '/student/assignments', action: () => navigate('/student/assignments') },
       { icon: '📜', label: 'History', path: '/student/history', action: () => navigate('/student/history') },
-    ],
+  { icon: '⚙️', label: 'Settings', path: '/settings', action: () => navigate('/settings') },
+],
     TEACHER: [
       { icon: '📊', label: 'Dashboard', path: '/dashboard', action: () => navigate('/dashboard') },
       { icon: '📋', label: 'Deliverables', path: '/deliverables', action: () => navigate('/deliverables') },

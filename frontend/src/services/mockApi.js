@@ -323,12 +323,13 @@ export const mockApiCall = (endpoint, method = 'GET', data = null) => {
 };
 
 // Intercept API requests in the browser so every screen works without a backend.
-if (typeof window !== 'undefined') {
+{/*if (typeof window !== 'undefined') {
   const originalFetch = window.fetch;
   window.fetch = function (url, options) {
     const apiUrl = url.toString();
     
-    if (apiUrl.includes('/api/')) {
+    if  (apiUrl.includes('/api/') &&
+        !apiUrl.includes('/api/auth/google')) {
       const parsedUrl = new URL(apiUrl, window.location.origin);
       const endpoint = `${parsedUrl.pathname}${parsedUrl.search}`;
       const method = options?.method || 'GET';
@@ -338,6 +339,6 @@ if (typeof window !== 'undefined') {
 
     return originalFetch.apply(this, arguments);
   };
-}
+}*/}
 
 export default mockApiCall;

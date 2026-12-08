@@ -427,4 +427,125 @@
   .divider {
     margin: var(--spacing-lg, 16px) 0;
   }
+
+  /* Assignment Unavailable Page */
+
+.access-denied-container {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  box-sizing: border-box;
+  background: var(--bg-primary, #f8fafc);
+}
+
+.access-denied-card {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  padding: 32px;
+  box-sizing: border-box;
+  background: var(--bg-secondary, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.07);
+}
+
+.access-denied-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  color: var(--text-primary, #1f2937);
+  font-size: 18px;
+  text-align: left;
+}
+
+.access-denied-header span {
+  font-size: 25px;
+}
+
+.access-denied-divider {
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin: 24px 0 32px;
+  background: var(--border-color, #e5e7eb);
+}
+
+.access-denied-icon {
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fee2e2;
+  border-radius: 50%;
+}
+
+.access-denied-icon span {
+  font-size: 38px;
+  line-height: 1;
+}
+
+.access-denied-card h1 {
+  display: block;
+  margin: 0 0 12px;
+  color: var(--text-primary, #1f2937);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.access-denied-message {
+  margin: 0 0 28px;
+  color: var(--text-secondary, #6b7280);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.access-denied-info {
+  display: block;
+  width: 100%;
+  padding: 20px;
+  box-sizing: border-box;
+  background: var(--bg-primary, #f8fafc);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  text-align: left;
+}
+
+.access-denied-info-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+  color: var(--text-primary, #1f2937);
+  font-size: 15px;
+}
+
+.access-denied-info-title span {
+  font-size: 18px;
+}
+
+.access-denied-info p {
+  margin: 0;
+  color: var(--text-secondary, #6b7280);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@media (max-width: 480px) {
+  .access-denied-card {
+    padding: 25px 20px;
+  }
+
+  .access-denied-card h1 {
+    font-size: 22px;
+  }
+}
 }

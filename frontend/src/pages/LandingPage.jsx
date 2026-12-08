@@ -52,12 +52,10 @@ export const LandingPage = () => {
             <h1>DeliverEase</h1>
           </div>
           <div className="header-buttons">
-            <Button variant="outline" onClick={() => navigate('/login')}>
+            <Button variant="primary" onClick={() => navigate('/login')}>
               Sign In
             </Button>
-            <Button variant="primary" onClick={() => navigate('/register')}>
-              Get Started
-            </Button>
+            
           </div>
         </div>
       </header>
@@ -76,7 +74,7 @@ export const LandingPage = () => {
               <Button
                 variant="primary"
                 size="lg"
-                onClick={() => navigate('/register')}
+                onClick={() => navigate('/login')}
               >
                 Start Free
               </Button>

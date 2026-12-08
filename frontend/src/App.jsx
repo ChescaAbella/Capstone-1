@@ -1,48 +1,116 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  useLocation
+} from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { VerificationPage } from './pages/VerificationPage';
 import { ProfilePage } from './pages/Profile/ProfilePage';
-import { AdminPanel } from './pages/AdminPanel';
+import TeacherLogin from './pages/TeacherLogin';//update
+
 import StudentDashboard from './pages/Dashboard/StudentDashboard';
 import TeacherDashboard from './pages/Dashboard/TeacherDashboard';
 import AdminDashboard from './pages/Dashboard/AdminDashboard';
+
 import StudentDeliverablesPage from './pages/Student/Deliverables';
 import DeliverableSubmitPage from './pages/Student/DeliverableSubmit';
 import HistoryPage from './pages/Student/History';
 import AssignmentsPage from './pages/Student/Assignments';
+
 import MockUserPanel from './components/MockUserPanel';
 import TeacherDeliverables from './pages/Teacher/TeacherDeliverables';
 import ClassMembers from './pages/Teacher/ClassMembers';
 import Analytics from './pages/Teacher/Analytics';
 import Settings from './pages/Teacher/Settings';
+
+import AdminLoginPage from './pages/AdminLoginPage';
+
 import './styles/global.css';
 
 // Protected Route Component
-const ProtectedRoute = ({ children, requiredRole }) => {
-  const { isAuthenticated, user } = useAuth();
+const ProtectedRoute = ({
+  children,
+  requiredRole,
+  loginPath = '/login'
+}) => {
+  const { isAuthenticated, user, loading } = useAuth();
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" />;
+  const location = useLocation();
+  
+  console.log('Assignment route check:', {
+    isAuthenticated,
+    userRole: user?.role,
+    requiredRole
+});
+
+  // Wait for AuthContext to restore the saved session
+  if (loading) {
+    return <div>Restoring your session...</div>;
   }
 
-  if (requiredRole && user?.role?.toUpperCase() !== requiredRole.toUpperCase()) {
-    return <Navigate to="/" />;
+  // Redirect only when there is no valid saved session
+  if (!isAuthenticated || !user) {
+    return (
+  <Navigate
+    to={loginPath}
+    state={{ from: location }}
+    replace
+  />
+   );
+  }
+
+  // Check the account role
+  if (
+    requiredRole &&
+    user?.role?.toUpperCase() !== requiredRole.toUpperCase()
+  ) {
+    return <Navigate to="/" replace />;
   }
 
   return children;
 };
 
+
+// Dashboard Router
+function DashboardRouter() {
+  const { user } = useAuth();
+
+  const role = user?.role?.toUpperCase();
+
+  if (role === 'STUDENT') {
+    return <StudentDashboard />;
+  }
+
+  if (role === 'TEACHER') {
+    return <TeacherDashboard />;
+  }
+
+  if (role === 'ADMIN') {
+    return <AdminDashboard />;
+  }
+
+  return <Navigate to="/" replace />;
+}
+
+// Application Routes
 function AppContent() {
   return (
     <Routes>
+      {/* Public Routes */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/admin/login" element={<AdminLoginPage />} />{/*update*/}
+      <Route path="/teacher/login" element={<TeacherLogin />} />{/*update*/}
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/verify" element={<VerificationPage />} />
-      
+
+      {/* Profile */}
       <Route
         path="/profile"
         element={
@@ -52,15 +120,20 @@ function AppContent() {
         }
       />
 
+      {/* Actual Admin Login Dashboard */}
       <Route
         path="/admin"
         element={
-          <ProtectedRoute requiredRole="ADMIN">
-            <AdminPanel />
+          <ProtectedRoute
+            requiredRole="ADMIN"
+            loginPath="/admin/login"
+          >
+            <AdminDashboard />
           </ProtectedRoute>
         }
       />
-      
+
+      {/* Role-Based Dashboard - Used by Mock User */}
       <Route
         path="/dashboard"
         element={
@@ -107,31 +180,50 @@ function AppContent() {
         }
       />
 
-      <Route path="/deliverables" element={<ProtectedRoute requiredRole="TEACHER"><TeacherDeliverables /></ProtectedRoute>} />
-      <Route path="/team" element={<ProtectedRoute requiredRole="TEACHER"><ClassMembers /></ProtectedRoute>} />
-      <Route path="/analytics" element={<ProtectedRoute requiredRole="TEACHER"><Analytics /></ProtectedRoute>} />
-      <Route path="/settings" element={<ProtectedRoute requiredRole="TEACHER"><Settings /></ProtectedRoute>} />
-      
-      <Route path="*" element={<Navigate to="/" />} />
+      {/* Teacher Routes */}
+      <Route
+        path="/deliverables"
+        element={
+          <ProtectedRoute requiredRole="TEACHER">
+            <TeacherDeliverables />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/team"
+        element={
+          <ProtectedRoute requiredRole="TEACHER">
+            <ClassMembers />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/analytics"
+        element={
+          <ProtectedRoute requiredRole="TEACHER">
+            <Analytics />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute requiredRole="TEACHER">
+            <Settings />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Unknown Routes */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
 
-// Dashboard Router Component
-function DashboardRouter() {
-  const { user } = useAuth();
-
-  if (user?.role === 'STUDENT') {
-    return <StudentDashboard />;
-  } else if (user?.role === 'TEACHER') {
-    return <TeacherDashboard />;
-  } else if (user?.role === 'ADMIN') {
-    return <AdminDashboard />;
-  }
-
-  return <Navigate to="/" />;
-}
-
+// Main App
 function App() {
   return (
     <Router>

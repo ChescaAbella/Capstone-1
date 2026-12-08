@@ -1,9 +1,11 @@
+
 package com.cit.submit.dto;
+
+import java.time.LocalDateTime;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
@@ -22,9 +24,18 @@ public class SubmissionResponse {
     private String createdByName;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    // Teacher progress statistics
     private Long totalStudents;
     private Long submittedCount;
     private Long gradedCount;
+
+    // Individual student submission information
+    private String studentSubmissionStatus;
+    private String studentFileName;
+    private LocalDateTime studentSubmittedAt;
+    private Double studentGrade;
+    private String studentFeedback;
 
     public SubmissionResponse(com.cit.submit.model.Submission submission) {
         this.id = submission.getId();
@@ -37,7 +48,8 @@ public class SubmissionResponse {
         this.maxFileSizeMb = submission.getMaxFileSizeMb();
         this.allowedFileTypes = submission.getAllowedFileTypes();
         this.isPublished = submission.getIsPublished();
-        this.createdByName = submission.getCreatedBy() != null ? submission.getCreatedBy().getName() : "";
+        this.createdByName = submission.getCreatedBy() != null
+                ? submission.getCreatedBy().getName() : "";
         this.createdAt = submission.getCreatedAt();
         this.updatedAt = submission.getUpdatedAt();
     }
