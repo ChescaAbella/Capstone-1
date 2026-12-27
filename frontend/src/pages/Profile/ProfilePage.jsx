@@ -1,3 +1,4 @@
+
 import { useAuth } from '../../context/AuthContext';
 import DashboardLayout from '../Dashboard/DashboardLayout';
 import MemberProfile from './MemberProfile';
@@ -11,19 +12,27 @@ export const ProfilePage = () => {
     return <div>Loading...</div>;
   }
 
+  const role = user.role?.toUpperCase();
+
   const renderProfile = () => {
-    switch (user.role) {
-      case 'MEMBER':
+    switch (role) {
+      case 'STUDENT':
         return <MemberProfile userId={user.id} />;
-      case 'MANAGER':
+
+      case 'TEACHER':
         return <ManagerProfile userId={user.id} />;
+
       case 'ADMIN':
         return <AdminProfile userId={user.id} />;
+
       default:
-        return <MemberProfile userId={user.id} />;
+        return <div>Invalid user role.</div>;
     }
   };
 
-  return <DashboardLayout>{renderProfile()}</DashboardLayout>;
+  return (
+    <DashboardLayout>
+      {renderProfile()}
+    </DashboardLayout>
+  );
 };
-

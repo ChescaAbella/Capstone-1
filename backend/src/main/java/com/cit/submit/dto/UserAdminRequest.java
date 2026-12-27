@@ -1,6 +1,7 @@
 package com.cit.submit.dto;
 
 import com.cit.submit.model.UserRole;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

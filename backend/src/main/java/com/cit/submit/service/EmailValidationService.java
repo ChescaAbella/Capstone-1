@@ -1,3 +1,4 @@
+
 package com.cit.submit.service;
 
 import java.util.Arrays;
@@ -5,8 +6,9 @@ import java.util.List;
 
 public class EmailValidationService {
 
-    // List of allowed institutional email domains
+    // List of allowed email domains
     private static final List<String> ALLOWED_DOMAINS = Arrays.asList(
+        "gmail.com",
         "school.edu",
         "university.edu",
         "cit.edu",
@@ -21,15 +23,20 @@ public class EmailValidationService {
             return false;
         }
 
-        String domain = email.substring(email.indexOf("@") + 1).toLowerCase();
+        String domain = email.substring(email.lastIndexOf("@") + 1).toLowerCase().trim();
+
         return ALLOWED_DOMAINS.stream()
-                .anyMatch(allowedDomain -> domain.equals(allowedDomain) || domain.endsWith("." + allowedDomain));
+                .anyMatch(allowedDomain ->
+                    domain.equals(allowedDomain) ||
+                    domain.endsWith("." + allowedDomain)
+                );
     }
 
     public static String getDomain(String email) {
         if (email == null || !email.contains("@")) {
             return null;
         }
-        return email.substring(email.indexOf("@") + 1).toLowerCase();
+
+        return email.substring(email.lastIndexOf("@") + 1).toLowerCase().trim();
     }
 }

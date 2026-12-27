@@ -1,67 +1,44 @@
+
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
+
 import { AuthLayout, Container } from '../components/Layout';
-import { Button } from '../components/Button';
-import { Input, Select } from '../components/Input';
 import { Alert } from '../components/Alert';
 import { useAuth } from '../context/AuthContext';
 import { GOOGLE_CLIENT_ID } from '../services/googleOAuth';
+
 import './Auth.css';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
-  const { login, loginWithGoogle } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState('contributor');
+  const location = useLocation();
+  const { loginWithGoogle } = useAuth();
+
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  const handleLogin = (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-
-    // Call backend API
-    fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password, role }),
-    })
-      .then((res) => {
-        if (!res.ok) {
-          return res.json().then((data) => {
-            throw new Error(data.error || 'Invalid credentials');
-          });
-        }
-        return res.json();
-      })
-      .then((data) => {
-        login(email, password, data.user);
-        
-        // Redirect to dashboard (role-based routing happens in App.jsx)
-        navigate('/dashboard');
-      })
-      .catch((err) => {
-        setError(err.message || 'Login failed. Please try again.');
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
-
   const handleGoogleSuccess = async (credentialResponse) => {
+    if (!credentialResponse?.credential) {
+      setError('Google did not provide a valid login credential.');
+      return;
+    }
+
     setGoogleLoading(true);
     setError('');
+
     try {
-      await loginWithGoogle(credentialResponse.credential);
-      navigate('/dashboard');
+      await loginWithGoogle(credentialResponse.credential, 'STUDENT');
+
+      const returnTo = location.state?.from;
+      const destination = returnTo
+        ? `${returnTo.pathname}${returnTo.search || ''}${returnTo.hash || ''}`
+        : '/dashboard';
+
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.message || 'Google login failed. Please try again.');
+    } finally {
       setGoogleLoading(false);
     }
   };
@@ -74,94 +51,69 @@ export const LoginPage = () => {
   return (
     <AuthLayout>
       <Container>
-        <div className="auth-card">
-          <div className="auth-header">
-            <h1>📦 DeliverEase</h1>
-            <p>Intelligent Deliverable Submission & Tracking System</p>
+        <div className="login-page-wrapper">
+
+          {/* Welcome message outside the login card */}
+          <div className="login-welcome">
+            <h1>Welcome!</h1>
+            <p>Sign in to continue to DeliverEase.</p>
           </div>
 
-          {error && (
-            <Alert
-              type="danger"
-              title="Login Failed"
-              message={error}
-              onClose={() => setError('')}
-            />
-          )}
+          {/* Original white login card */}
+          <div className="auth-container">
+            <div className="auth-card">
 
-          <form onSubmit={handleLogin} className="auth-form">
-            <Input
-              label="Email"
-              type="email"
-              placeholder="your@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={loading || googleLoading}
-            />
-
-            <Input
-              label="Password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={loading || googleLoading}
-            />
-
-            <Select
-              label="Role"
-              options={[
-                { value: 'contributor', label: 'Contributor / Submitter' },
-                { value: 'teacher', label: 'Teacher / Coordinator' },
-                { value: 'admin', label: 'Administrator' },
-              ]}
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              disabled={loading || googleLoading}
-            />
-
-            <Button
-              type="submit"
-              variant="primary"
-              fullWidth
-              disabled={loading || googleLoading}
-            >
-              {loading ? 'Logging in...' : 'Login'}
-            </Button>
-          </form>
-
-          {/* Divider */}
-          <div className="auth-divider">
-            <span>OR</span>
-          </div>
-
-          {/* Google Sign-In */}
-          {GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID !== 'YOUR_GOOGLE_CLIENT_ID' ? (
-            <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-              <div className="google-login-container">
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  onError={handleGoogleError}
-                  useOneTap
-                  theme="outline"
-                  size="large"
-                  width="100%"
-                />
+              <div className="auth-header">
+                <h1>📦 DeliverEase</h1>
+                <p>Intelligent Deliverable Submission & Tracking System</p>
               </div>
-            </GoogleOAuthProvider>
-          ) : (
-            <div className="auth-notice">
-              <p>⚠️ Google OAuth not configured. Set VITE_GOOGLE_CLIENT_ID environment variable.</p>
-            </div>
-          )}
 
-          <div className="auth-footer">
-            <p>
-              Don't have an account? <Link to="/register">Sign Up</Link>
-            </p>
+              {error && (
+                <Alert
+                  type="danger"
+                  title="Login Failed"
+                  message={error}
+                  onClose={() => setError('')}
+                />
+              )}
+
+              <div className="auth-form">
+                <p>Use your institutional Google email to continue.</p>
+
+                {GOOGLE_CLIENT_ID &&
+                GOOGLE_CLIENT_ID !== 'YOUR_GOOGLE_CLIENT_ID' ? (
+                  <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+                    <div className="google-login-container">
+                      <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={handleGoogleError}
+                        theme="outline"
+                        size="large"
+                        width={300}
+                      />
+                    </div>
+                  </GoogleOAuthProvider>
+                ) : (
+                  <div className="auth-notice">
+                    <p>
+                      Google OAuth is not configured.
+                      Please set VITE_GOOGLE_CLIENT_ID in your frontend environment.
+                    </p>
+                  </div>
+                )}
+
+                {googleLoading && (
+                  <p>Signing in with Google...</p>
+                )}
+              </div>
+
+            </div>
           </div>
+
         </div>
       </Container>
     </AuthLayout>
   );
 };
+
+export default LoginPage;

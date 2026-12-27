@@ -1,15 +1,25 @@
 package com.cit.submit.controller;
 
-import com.cit.submit.dto.StudentImportResponse;
-import com.cit.submit.dto.ErrorResponse;
-import com.cit.submit.service.StudentImportService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;//update
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.cit.submit.dto.ErrorResponse;
+import com.cit.submit.dto.StudentImportResponse;
+import com.cit.submit.service.StudentImportService;
 
 @RestController
 @RequestMapping("/api/admin/student-imports")
@@ -43,6 +53,31 @@ public class StudentImportController {
             return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
         }
     }
+
+/**
+ * Manually authorize one student.
+ */
+@PostMapping("/authorize")
+public ResponseEntity<?> authorizeStudent(
+        @RequestBody Map<String, String> request,
+        @RequestHeader("X-User-Id") Long userId) {
+    try {
+        StudentImportResponse student =
+                studentImportService.authorizeStudent(
+                        request.get("email"),
+                        request.get("teamCode"),
+                        request.get("studentName"),
+                        userId
+                );
+
+        return ResponseEntity.ok(student);
+
+    } catch (Exception e) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse(e.getMessage()));
+    }
+}
+
 
     /**
      * Get all imported students for the admin

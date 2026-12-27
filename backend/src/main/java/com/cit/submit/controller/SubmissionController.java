@@ -8,6 +8,7 @@ import com.cit.submit.service.SubmissionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -152,6 +153,27 @@ public class SubmissionController {
             return ResponseEntity.badRequest().body(new ErrorResponse(e.getMessage()));
         }
     }
+
+/**
+ * Upload a student's assignment file
+ */
+@PostMapping("/{id}/upload")
+public ResponseEntity<?> uploadStudentFile(
+        @PathVariable Long id,
+        @RequestParam("file") MultipartFile file,
+        @RequestHeader("X-User-Id") Long userId) {
+    try {
+        StudentSubmissionResponse response =
+                submissionService.uploadStudentFile(id, userId, file);
+
+        return ResponseEntity.ok(response);
+
+    } catch (Exception e) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse(e.getMessage()));
+    }
+}
+
 
     // Helper response classes
     public static class SuccessResponse {

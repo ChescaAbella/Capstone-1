@@ -19,8 +19,10 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(nullable = false)
-    private String passwordHash;
+    //@Column(nullable = false)
+    //private String passwordHash;
+      @Column(name = "password_hash", nullable = true)
+      private String passwordHash;//update
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -64,6 +66,12 @@ public class User {
 
     @Column(name = "approved_at")
     private LocalDateTime approvedAt;
+
+@Column(name = "verification_token")//new/update
+private String verificationToken;
+    
+@Column(name = "google_id", unique = true)//update
+private String googleId;
 
     @PrePersist
     protected void onCreate() {

@@ -6,6 +6,22 @@
   gap: var(--spacing-lg);
 }
 
+/* ==============================
+   MODAL BACKGROUND
+================================= */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+}
+
 .form-section {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
@@ -13,6 +29,19 @@
   padding: var(--spacing-lg);
   margin-bottom: var(--spacing-xl);
 }
+
+.create-assignment-modal {
+  width: 100%;
+  max-width: 760px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  margin: auto;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+
+/* ==============================
+   FORM HEADER AND CLOSE BUTTON
+================================= */
 
 .form-header {
   display: flex;
@@ -39,6 +68,7 @@
   justify-content: center;
   border-radius: 4px;
   transition: all 0.2s ease;
+  flex-shrink: 0;
 }
 
 .close-btn:hover {
@@ -46,16 +76,13 @@
   color: var(--text-primary);
 }
 
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: var(--spacing-md);
-  margin-bottom: var(--spacing-lg);
-}
-
 .form-grid > textarea {
   grid-column: 1 / -1;
 }
+
+/* ==============================
+   FORM FIELDS
+================================= */
 
 .form-group {
   display: flex;
@@ -122,6 +149,149 @@
   align-items: center;
   cursor: pointer;
 }
+
+/* ==============================
+   ASSIGNMENT SUCCESS MODAL
+================================= */
+
+.success-modal-overlay {
+  z-index: 1100;
+}
+
+.success-modal {
+  width: 100%;
+  max-width: 720px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  padding: 28px;
+  margin: auto;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+}
+
+.success-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  margin-bottom: 24px;
+}
+
+.success-modal-header h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.4rem;
+}
+
+.success-modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* General Assignment Link */
+
+.general-link-section h3,
+.assignment-details-section h3 {
+  margin: 0 0 10px;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+}
+
+.link-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.generated-link-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.generated-link-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.generated-link-row input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+}
+
+.generated-link-row button {
+  flex-shrink: 0;
+  min-width: 90px;
+}
+
+.draft-link-notice {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--border-radius);
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* Assignment Details */
+
+.assignment-details-section {
+  border-top: 1px solid var(--border-color);
+  padding-top: 22px;
+}
+
+.assignment-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.detail-label {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.detail-value {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.success-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 28px;
+}
+
+.success-modal-actions button {
+  min-width: 120px;
+}
+
+/* ==============================
+   ASSIGNMENT LIST
+================================= */
 
 .submissions-list-section {
   margin-top: var(--spacing-xl);
@@ -249,6 +419,10 @@
   min-width: 80px;
 }
 
+/* ==============================
+   EMPTY AND LOADING STATES
+================================= */
+
 .empty-state {
   text-align: center;
   padding: var(--spacing-xl);
@@ -267,6 +441,10 @@
   padding: var(--spacing-xl);
   color: var(--text-secondary);
 }
+
+/* ==============================
+   STUDENT SUBMISSIONS
+================================= */
 
 .student-submissions-section {
   margin-top: var(--spacing-xl);
@@ -312,6 +490,8 @@
   background-color: var(--bg-primary);
 }
 
+/* Submission Status */
+
 .status-badge {
   padding: 4px 8px;
   border-radius: 4px;
@@ -343,6 +523,8 @@
   color: var(--text-secondary);
 }
 
+/* Grading Form */
+
 .grade-form-inline {
   display: flex;
   flex-direction: column;
@@ -361,13 +543,10 @@
   font-size: 0.9rem;
 }
 
-.grade-form-inline {
-  display: flex;
-  gap: var(--spacing-sm);
-  flex-wrap: wrap;
-}
+/* ==============================
+   RESPONSIVE DESIGN
+================================= */
 
-/* Responsive */
 @media (max-width: 768px) {
   .form-grid {
     grid-template-columns: 1fr;
@@ -400,5 +579,47 @@
   .student-submissions-table th,
   .student-submissions-table td {
     padding: var(--spacing-sm);
+  }
+
+  .success-modal {
+    padding: 20px;
+  }
+
+  .assignment-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .generated-link-row {
+    flex-direction: column;
+  }
+
+  .generated-link-row button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .modal-overlay {
+    padding: 12px;
+  }
+
+  .create-assignment-modal,
+  .success-modal {
+    max-height: calc(100vh - 24px);
+    padding: 16px;
+  }
+
+  .success-modal-header h2 {
+    font-size: 1.15rem;
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .list-header {
+    align-items: flex-start;
+    gap: 12px;
+    flex-direction: column;
   }
 }

@@ -1,119 +1,231 @@
-import { useState, useEffect } from 'react';
+
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Alert } from '../../components/Alert';
 import '../Profile.css';
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
+// Safely read backend responses
+const readApiResponse = async (response, fallbackMessage) => {
+  const responseText = await response.text();
+  let data = {};
+
+  if (responseText.trim()) {
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      if (!response.ok) {
+        throw new Error(responseText);
+      }
+
+      throw new Error('The server returned an invalid response.');
+    }
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data.error ||
+      data.message ||
+      responseText ||
+      fallbackMessage
+    );
+  }
+
+  return data;
+};
+
 const ManagerProfile = ({ userId }) => {
-  const { user, updateUser } = useAuth();
+  const { user, token, updateUser } = useAuth();
+
+  const profileUserId = userId || user?.id;
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    managerId: '',
-    team: '',
-    phone: '',
+    facultyId: '',
+    department: '',
+    pictureUrl: '',
   });
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [showDeactivateModal, setShowDeactivateModal] = useState(false);
 
-  useEffect(() => {
-    fetchProfile();
-  }, [userId]);
+  // Authentication headers
+  const getAuthHeaders = useCallback(() => ({
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(profileUserId
+      ? { 'X-User-Id': String(profileUserId) }
+      : {}),
+  }), [profileUserId, token]);
 
-  const fetchProfile = async () => {
-    if (!userId) return;
+  // Load teacher profile
+  const fetchProfile = useCallback(async () => {
+    if (!profileUserId) {
+      setLoading(false);
+      setError('Unable to identify your account.');
+      return;
+    }
 
     try {
       setLoading(true);
+      setError('');
+
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/users/${userId}`,
+        `${API_BASE_URL}/api/users/${profileUserId}`,
         {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: getAuthHeaders(),
+          cache: 'no-store',
         }
       );
 
-      if (!response.ok) {
-        throw new Error('Failed to load profile');
-      }
+      const data = await readApiResponse(
+        response,
+        'Failed to load profile.'
+      );
 
-      const data = await response.json();
       setFormData({
         name: data.name || '',
         email: data.email || '',
-        managerId: data.managerId || '',
-        team: data.team || '',
-        phone: data.phone || '',
+        facultyId: data.facultyId || '',
+        department: data.department || '',
+        pictureUrl: data.photoUrl || data.pictureUrl || '',
       });
-      setAvatarPreview(data.photoUrl || null);
     } catch (err) {
-      setError('Failed to load profile');
-      console.error(err);
+      setError(err.message || 'Failed to load profile.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [profileUserId, getAuthHeaders]);
 
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
+
+  // Release temporary preview image
+  useEffect(() => {
+    return () => {
+      if (photoPreview) {
+        URL.revokeObjectURL(photoPreview);
+      }
+    };
+  }, [photoPreview]);
+
+  // Handle form input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   };
 
+  // Select profile photo
   const handleAvatarChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
+
     if (!file) return;
+
+    setError('');
+    setSuccess('');
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError('Only JPEG, PNG, and WebP images are allowed.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Profile photo must not exceed 5 MB.');
+      e.target.value = '';
+      return;
+    }
+
     setSelectedFile(file);
-    setAvatarPreview(URL.createObjectURL(file));
+    setPhotoPreview(URL.createObjectURL(file));
   };
 
+  // Upload selected profile photo
   const handleAvatarUpload = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || !profileUserId) return;
+
     setError('');
     setSuccess('');
     setUploading(true);
 
     try {
-      const formDataObj = new FormData();
-      formDataObj.append('photo', selectedFile);
+      const uploadData = new FormData();
+      uploadData.append('photo', selectedFile);
 
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/users/${userId}/photo`,
+        `${API_BASE_URL}/api/users/${profileUserId}/photo`,
         {
           method: 'PUT',
-          body: formDataObj,
+          headers: getAuthHeaders(),
+          body: uploadData,
         }
       );
 
-      if (!response.ok) throw new Error('Failed to upload photo');
+      const data = await readApiResponse(
+        response,
+        'Failed to upload photo.'
+      );
 
-      const updatedProfile = await response.json();
-      updateUser(updatedProfile);
-      setSuccess('Profile photo updated successfully!');
+      const updatedUser = {
+        ...data,
+        pictureUrl: data.photoUrl || data.pictureUrl || '',
+      };
+
+      setFormData((previous) => ({
+        ...previous,
+        pictureUrl:
+          updatedUser.pictureUrl || previous.pictureUrl,
+      }));
+
+      if (typeof updateUser === 'function') {
+        updateUser(updatedUser);
+      }
+
       setSelectedFile(null);
+      setPhotoPreview(null);
+      setSuccess('Profile photo updated successfully!');
     } catch (err) {
-      console.error(err);
-      setError('Failed to upload profile photo');
+      setError(err.message || 'Failed to upload photo.');
     } finally {
       setUploading(false);
     }
   };
 
+  // Update teacher profile
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError('');
     setSuccess('');
 
-    if (!formData.name || !formData.managerId || !formData.team) {
-      setError('All fields are required');
+    if (!formData.name.trim()) {
+      setError('Full name is required.');
+      return;
+    }
+
+    if (formData.name.trim().length < 2) {
+      setError('Name must be at least 2 characters.');
       return;
     }
 
@@ -121,70 +233,61 @@ const ManagerProfile = ({ userId }) => {
 
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/users/${userId}`,
+        `${API_BASE_URL}/api/users/${profileUserId}`,
         {
           method: 'PUT',
           headers: {
+            ...getAuthHeaders(),
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            name: formData.name,
-            managerId: formData.managerId,
-            team: formData.team,
-            phone: formData.phone,
+            name: formData.name.trim(),
+            facultyId: formData.facultyId.trim(),
+            department: formData.department.trim(),
           }),
         }
       );
 
-      if (!response.ok) throw new Error('Failed to update profile');
-
-      const updatedProfile = await response.json();
-      updateUser(updatedProfile);
-      setSuccess('Profile updated successfully!');
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
-      setError(err.message || 'Failed to update profile');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeactivateAccount = () => {
-    setShowDeactivateModal(true);
-  };
-
-  const confirmDeactivate = async () => {
-    try {
-      setError('');
-      setSaving(true);
-      const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/users/${userId}/deactivate`,
-        {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        }
+      const data = await readApiResponse(
+        response,
+        'Failed to update profile.'
       );
 
-      if (!response.ok) throw new Error('Failed to deactivate account');
+      const updatedUser = {
+        ...data,
+        pictureUrl:
+          data.photoUrl ||
+          data.pictureUrl ||
+          formData.pictureUrl,
+      };
 
-      setSuccess('Account deactivated successfully. You will be logged out.');
-      setTimeout(() => {
-        localStorage.clear();
-        window.location.href = '/login';
-      }, 2000);
+      setFormData((previous) => ({
+        ...previous,
+        name: data.name || previous.name,
+        email: data.email || previous.email,
+        facultyId: data.facultyId ?? previous.facultyId,
+        department: data.department ?? previous.department,
+        pictureUrl: updatedUser.pictureUrl,
+      }));
+
+      if (typeof updateUser === 'function') {
+        updateUser(updatedUser);
+      }
+
+      setSuccess('Profile updated successfully!');
     } catch (err) {
-      setError('Failed to deactivate account');
+      setError(err.message || 'Failed to update profile.');
+    } finally {
       setSaving(false);
-      setShowDeactivateModal(false);
     }
   };
 
   if (loading) {
     return (
       <div className="profile-container">
-        <div className="profile-loading">Loading profile...</div>
+        <div className="profile-loading">
+          Loading profile...
+        </div>
       </div>
     );
   }
@@ -193,8 +296,11 @@ const ManagerProfile = ({ userId }) => {
     <div className="profile-container">
       <div className="profile-header">
         <div className="profile-avatar">
-          {avatarPreview ? (
-            <img src={avatarPreview} alt={formData.name} />
+          {photoPreview || formData.pictureUrl ? (
+            <img
+              src={photoPreview || formData.pictureUrl}
+              alt={formData.name || 'Teacher profile'}
+            />
           ) : (
             <div className="avatar-placeholder">
               {formData.name?.charAt(0)?.toUpperCase() || '?'}
@@ -203,9 +309,11 @@ const ManagerProfile = ({ userId }) => {
         </div>
 
         <div className="profile-info">
-          <h2>{formData.name || 'Manager'}</h2>
+          <h2>{formData.name || 'Teacher'}</h2>
           <p className="profile-email">{formData.email}</p>
-          <span className="profile-role-badge">Manager</span>
+          <span className="profile-role-badge">
+            Teacher
+          </span>
         </div>
 
         <div className="profile-avatar-actions">
@@ -213,7 +321,7 @@ const ManagerProfile = ({ userId }) => {
             Change photo
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handleAvatarChange}
               style={{ display: 'none' }}
             />
@@ -268,42 +376,30 @@ const ManagerProfile = ({ userId }) => {
               />
 
               <Input
-                label="Email Address"
+                label="Google Email"
                 type="email"
                 name="email"
                 value={formData.email}
-                disabled={true}
+                disabled
               />
 
               <Input
-                label="Manager ID"
+                label="Faculty ID (Optional)"
                 type="text"
-                name="managerId"
-                value={formData.managerId}
+                name="facultyId"
+                value={formData.facultyId}
                 onChange={handleChange}
-                placeholder="MGR-2024-001"
-                disabled={true}
-                required
-              />
-
-              <Input
-                label="Department/Team"
-                type="text"
-                name="team"
-                value={formData.team}
-                onChange={handleChange}
-                placeholder="e.g., Development Team"
+                placeholder="Enter your faculty ID"
                 disabled={saving}
-                required
               />
 
               <Input
-                label="Phone Number"
-                type="tel"
-                name="phone"
-                value={formData.phone}
+                label="Department (Optional)"
+                type="text"
+                name="department"
+                value={formData.department}
                 onChange={handleChange}
-                placeholder="+1 (555) 123-4567"
+                placeholder="Enter your department"
                 disabled={saving}
               />
             </div>
@@ -316,68 +412,31 @@ const ManagerProfile = ({ userId }) => {
               >
                 {saving ? 'Saving...' : 'Save Changes'}
               </Button>
-
-              <Button
-                type="button"
-                variant="danger"
-                onClick={handleDeactivateAccount}
-                disabled={saving}
-                style={{
-                  marginTop: '10px',
-                }}
-              >
-                Deactivate My Account
-              </Button>
             </div>
           </form>
         </div>
 
         <div className="profile-status">
           <div className="status-item">
-            <span className="status-label">Status:</span>
-            <span className="status-badge active">Active</span>
-          </div>
-          <div className="status-item">
             <span className="status-label">Role:</span>
-            <span>Manager</span>
+            <span>Teacher</span>
           </div>
+
+          <div className="status-item">
+            <span className="status-label">Faculty ID:</span>
+            <span className="team-code">
+              {formData.facultyId || 'Not provided'}
+            </span>
+          </div>
+
           <div className="status-item">
             <span className="status-label">Department:</span>
             <span className="team-code">
-              {formData.team || 'Not set'}
+              {formData.department || 'Not provided'}
             </span>
           </div>
         </div>
       </div>
-
-      {showDeactivateModal && (
-        <div className="modal-overlay" onClick={() => setShowDeactivateModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h2>Deactivate Account</h2>
-            <p>
-              Are you sure you want to deactivate your account? You will be logged out and cannot access the system until reactivated by an administrator.
-            </p>
-            <div className="modal-actions">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setShowDeactivateModal(false)}
-                disabled={saving}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                onClick={confirmDeactivate}
-                disabled={saving}
-              >
-                {saving ? 'Deactivating...' : 'Deactivate'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

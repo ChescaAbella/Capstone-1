@@ -29,7 +29,7 @@ const Settings = () => {
               <input type="checkbox" checked={emailNotifications} onChange={(event) => setEmailNotifications(event.target.checked)} />
               Email notifications for new submissions and grading activity
             </label>
-            <Button type="submit" variant="primary" text="Save Settings" />
+            <Button type="submit" variant="primary">Save Settings</Button>
             {message && <p className="settings-message">{message}</p>}
           </form>
         </CardBody>

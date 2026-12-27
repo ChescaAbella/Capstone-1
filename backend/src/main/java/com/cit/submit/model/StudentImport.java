@@ -44,6 +44,12 @@ public class StudentImport {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Column(name = "course")//update
+private String course;
+
+@Column(name = "authorized", nullable = false)//update
+private Boolean authorized = false;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

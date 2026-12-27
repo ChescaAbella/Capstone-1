@@ -1,13 +1,24 @@
 package com.cit.submit.controller;
 
-import com.cit.submit.dto.UserAdminRequest;
-import com.cit.submit.dto.UserAdminResponse;
-import com.cit.submit.dto.AuditLogResponse;
-import com.cit.submit.service.AdminService;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import java.util.List;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.cit.submit.dto.AuditLogResponse;
+import com.cit.submit.dto.UserAdminRequest;
+import com.cit.submit.dto.UserAdminResponse;
+import com.cit.submit.service.AdminService;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -18,15 +29,23 @@ public class AdminController {
     private AdminService adminService;
 
     @GetMapping("/users")
-    public ResponseEntity<?> getAllUsers(@RequestHeader("X-User-Id") Long adminId) {
-        try {
-            List<UserAdminResponse> users = adminService.getAllUsers(adminId);
-            return ResponseEntity.ok(users);
-        } catch (Exception e) {
-            return ResponseEntity.status(403).body(new ErrorResponse(e.getMessage()));
-        }
-    }
+public ResponseEntity<?> getAllUsers(@RequestHeader("X-User-Id") Long adminId) {
+    try {
+        System.out.println(">>> GET USERS API REACHED <<<");
+        System.out.println("Admin ID: " + adminId);
 
+        List<UserAdminResponse> users = adminService.getAllUsers(adminId);
+
+        System.out.println("Users found: " + users.size());
+
+        return ResponseEntity.ok(users);
+
+    } catch (Exception e) {
+        e.printStackTrace();
+        return ResponseEntity.status(403)
+                .body(new ErrorResponse(e.getMessage()));
+    }
+}
     @GetMapping("/users/{id}")
     public ResponseEntity<?> getUserById(@PathVariable Long id, @RequestHeader("X-User-Id") Long adminId) {
         try {
@@ -39,6 +58,7 @@ public class AdminController {
 
     @PostMapping("/users")
     public ResponseEntity<?> createUser(@RequestBody UserAdminRequest request, @RequestHeader("X-User-Id") Long adminId) {
+        System.out.println(">>> CREATE USER API REACHED <<<");
         try {
             UserAdminResponse user = adminService.createUser(request, adminId);
             return ResponseEntity.ok(user);
