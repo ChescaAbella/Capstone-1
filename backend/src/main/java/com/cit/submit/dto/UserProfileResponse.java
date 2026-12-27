@@ -1,3 +1,4 @@
+
 package com.cit.submit.dto;
 
 import lombok.AllArgsConstructor;
@@ -8,6 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserProfileResponse {
+
     private Long id;
     private String name;
     private String email;
@@ -15,4 +17,6 @@ public class UserProfileResponse {
     private String studentId;
     private String teamCode;
     private String pictureUrl;
+    private String facultyId;
+    private String department;
 }

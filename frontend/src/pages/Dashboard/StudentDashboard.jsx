@@ -399,18 +399,11 @@ const StudentDashboard = () => {
                           : `${daysLeft} days`}
                     </td>
 
-                    <td>
-                      <Badge
-                        text={priority}
-                        variant={
-                          priority === 'Critical'
-                            ? 'danger'
-                            : priority === 'High'
-                              ? 'warning'
-                              : 'info'
-                        }
-                      />
-                    </td>
+                  <td>
+  <span className={`assignment-status ${priority.toLowerCase()}`}>
+    {priority}
+  </span>
+</td>
                   </tr>
                 );
               })}
@@ -469,13 +462,11 @@ const StudentDashboard = () => {
                       {formatDate(item.studentSubmittedAt)}
                     </td>
 
-                    <td>
-                      <Badge
-                        text={status}
-                        variant={getStatusVariant(status)}
-                      />
-                    </td>
-
+                   <td>
+                    <span className={`assignment-status ${status.toLowerCase().replace(' ', '-')}`}>
+                      {status}
+                      </span>
+                      </td>
                     <td>
                       {item.studentGrade ?? 'Not graded'}
                     </td>

@@ -335,3 +335,123 @@
 .auth-notice p {
   margin: 0;
 }
+
+.login-page-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+
+.login-welcome {
+  width: 100%;
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.login-welcome h1 {
+  color: #FFFFFF;
+  font-size: 2.8rem;
+  font-weight: 750;
+  letter-spacing: -1.2px;
+  line-height: 1.2;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.login-welcome p {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.4px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.auth-form > p {
+  text-align: center;
+  font-size: 0.95rem;
+  color: #3c4653;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+
+
+/* Administrator Login */
+.admin-login-card {
+  width: 100%;
+  max-width: 450px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Heading and subtitle */
+.admin-login-card .auth-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.admin-login-card .auth-header h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 8px;
+}
+
+.admin-login-card .auth-header p {
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Form spacing - no additional box */
+.admin-login-form {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-login-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.admin-login-form .form-group input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Centered login button */
+.admin-login-form button[type="submit"] {
+  display: block;
+  width: auto;
+  align-self: center;
+  margin: 4px 0 0;
+  padding: 10px 24px;
+  background-color: #4F46E5;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-login-form button[type="submit"]:hover:not(:disabled) {
+  background-color: #4338CA;
+}
+
+.admin-login-form button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

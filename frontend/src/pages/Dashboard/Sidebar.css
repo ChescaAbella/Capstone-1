@@ -208,4 +208,11 @@
   .sidebar-item {
     padding: var(--spacing-md);
   }
+
+  .sidebar-item.active {
+  background-color: rgba(79, 70, 229, 0.1);
+  color: var(--primary-color);
+  font-weight: 600;
+  border-left: 3px solid var(--primary-color);
+}
 }

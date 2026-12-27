@@ -225,21 +225,31 @@ const Assignments = () => {
   };
 
   const filteredAssignments = assignments.filter((assignment) => {
-    const submissionStatus =
-      assignment.studentSubmissionStatus?.toUpperCase();
+  const status =
+    assignment.studentSubmissionStatus?.toUpperCase() || 'NOT_SUBMITTED';
 
-    const deadlineStatus = getDeadlineStatus(assignment);
+  const deadlineStatus = getDeadlineStatus(assignment);
 
-    if (activeFilter === 'PENDING') {
-      return !submissionStatus || submissionStatus === 'NOT_SUBMITTED';
-    }
+  switch (activeFilter) {
+    case 'NOT_SUBMITTED':
+      return status === 'NOT_SUBMITTED';
 
-    if (activeFilter === 'OVERDUE') {
-      return deadlineStatus.text === 'Overdue';
-    }
+    case 'SUBMITTED':
+      return status === 'SUBMITTED';
 
-    return true;
-  });
+    case 'GRADED':
+      return status === 'GRADED';
+
+    case 'OVERDUE':
+      return (
+        status === 'NOT_SUBMITTED' &&
+        deadlineStatus.text === 'Overdue'
+      );
+
+    default:
+      return true;
+  }
+});
 
   return (
     <DashboardLayout role="STUDENT">
@@ -261,52 +271,62 @@ const Assignments = () => {
           }}
         />
 
-        {/* Status Filters */}
-        <div style={{ marginBottom: '18px' }}>
-          <p
-            style={{
-              marginBottom: '8px',
-              fontSize: '13px',
-              color: '#374151',
-            }}
-          >
-            Filter by Status:
-          </p>
+       {/* Status Filters */}
+<div style={{ marginBottom: '18px' }}>
+  <p
+    style={{
+      marginBottom: '10px',
+      fontSize: '13px',
+      color: '#374151',
+      fontWeight: 600,
+    }}
+  >
+    Filter Assignments:
+  </p>
 
-          <div style={{ display: 'flex', gap: '6px' }}>
-            {[
-              { value: 'ALL', label: 'All' },
-              { value: 'PENDING', label: 'Pending' },
-              { value: 'OVERDUE', label: 'Overdue' },
-            ].map((filter) => (
-              <button
-                key={filter.value}
-                type="button"
-                onClick={() => setActiveFilter(filter.value)}
-                style={{
-                  padding: '8px 15px',
-                  borderRadius: '5px',
-                  border:
-                    activeFilter === filter.value
-                      ? '1px solid #2563eb'
-                      : '1px solid #d1d5db',
-                  background:
-                    activeFilter === filter.value
-                      ? '#e8f3ff'
-                      : '#ffffff',
-                  color:
-                    activeFilter === filter.value
-                      ? '#2563eb'
-                      : '#374151',
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                }}
-              >
-                {filter.label}
-              </button>
-            ))}
-          </div>
-        </div>
+  <div
+    style={{
+      display: 'flex',
+      gap: '8px',
+      flexWrap: 'wrap',
+    }}
+  >
+    {[
+      { value: 'ALL', label: 'All' },
+      { value: 'NOT_SUBMITTED', label: 'Not Submitted' },
+      { value: 'SUBMITTED', label: 'Submitted' },
+      { value: 'GRADED', label: 'Graded' },
+      { value: 'OVERDUE', label: 'Overdue' },
+    ].map((filter) => (
+      <button
+        key={filter.value}
+        type="button"
+        onClick={() => setActiveFilter(filter.value)}
+        style={{
+          padding: '8px 15px',
+          borderRadius: '6px',
+          border:
+            activeFilter === filter.value
+              ? '1px solid #2563eb'
+              : '1px solid #d1d5db',
+          background:
+            activeFilter === filter.value
+              ? '#e8f3ff'
+              : '#ffffff',
+          color:
+            activeFilter === filter.value
+              ? '#2563eb'
+              : '#374151',
+          fontSize: '13px',
+          fontWeight: activeFilter === filter.value ? 600 : 400,
+          cursor: 'pointer',
+        }}
+      >
+        {filter.label}
+      </button>
+    ))}
+  </div>
+</div>
 
         {/* Loading */}
         {loading && (
@@ -340,8 +360,7 @@ const Assignments = () => {
                 className="assignments-grid"
                 style={{
                   display: 'grid',
-                  gridTemplateColumns:
-                    'repeat(auto-fit, minmax(260px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
                   gap: '20px',
                 }}
               >

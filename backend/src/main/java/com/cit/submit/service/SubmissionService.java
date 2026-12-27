@@ -93,6 +93,7 @@ public class SubmissionService {
 
         submission.setTitle(request.getTitle());
         submission.setDescription(request.getDescription());
+        submission.setDueDate(request.getDueDate());
         submission.setSubmissionType(request.getSubmissionType());
         submission.setTeamCode(normalizeTeamCode(request.getTeamCode()));
         submission.setAllowLateSubmission(
@@ -272,25 +273,49 @@ public SubmissionResponse getSubmission(Long submissionId, Long userId) throws E
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Get all student submissions for a specific submission
-     */
-    public List<StudentSubmissionResponse> getStudentSubmissions(Long submissionId, Long userId) throws Exception {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new Exception("User not found"));
 
-        Submission submission = submissionRepository.findById(submissionId)
-                .orElseThrow(() -> new Exception("Submission not found"));
+/**
+ * Get all student submissions for a specific submission
+ */
+public List<StudentSubmissionResponse> getStudentSubmissions(
+        Long submissionId, Long userId) throws Exception {
 
-        if (!submission.getCreatedBy().getId().equals(userId) && !isAdmin(user)) {
-            throw new Exception("You don't have permission to view these submissions");
+    User user = userRepository.findById(userId)
+            .orElseThrow(() -> new Exception("User not found"));
+
+    Submission submission = submissionRepository.findById(submissionId)
+            .orElseThrow(() -> new Exception("Submission not found"));
+
+    if (!submission.getCreatedBy().getId().equals(userId)
+            && !isAdmin(user)) {
+        throw new Exception(
+                "You don't have permission to view these submissions");
+    }
+
+    List<StudentSubmission> studentSubmissions =
+            studentSubmissionRepository
+                    .findBySubmissionOrderBySubmittedAtDesc(submission);
+
+    return studentSubmissions.stream()
+            .map(ss -> {
+                StudentSubmissionResponse response =
+                        new StudentSubmissionResponse(ss);
+
+                if (ss.getFileUrl() != null
+                        && !ss.getFileUrl().isBlank()) {
+                    response.setFileSignedUrl(
+                            supabaseStorageService
+                                    .createStudentSubmissionSignedUrl(
+                                            ss.getFileUrl()
+                                    )
+                    );
+                }
+
+                return response;
+            })
+            .collect(Collectors.toList());
         }
 
-        List<StudentSubmission> studentSubmissions = studentSubmissionRepository.findBySubmissionOrderBySubmittedAtDesc(submission);
-        return studentSubmissions.stream()
-                .map(StudentSubmissionResponse::new)
-                .collect(Collectors.toList());
-    }
 
     /**
      * Grade a student submission

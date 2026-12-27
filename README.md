@@ -1,433 +1,340 @@
+
 # DeliverEase - Intelligent Deliverable Submission & Tracking System
 
-A web-based Deliverable Submission and Tracking System enhanced with AI-powered insights. DeliverEase streamlines submission management, validates documents, sends smart reminders, and predicts risks of late delivery—reducing human error, speeding up workflows, and improving accountability across teams and organizations.
+A web-based Deliverable Submission and Tracking System enhanced with AI-powered insights. DeliverEase streamlines submission management, validates documents, provides smart reminders, and helps predict risks of late delivery—reducing manual work, improving accountability, and making deliverable tracking more efficient.
 
 ---
 
-## 🧩 Tech Stack Used
+## Features
 
-- **Backend:** Spring Boot 4.0.0 (Java 25)
-- **Frontend:** React.js 19 + Vite 7
-- **Database:** Supabase (PostgreSQL)
-- **Authentication:** JWT + OAuth 2.0 (Google)
-- **Security:** Spring Security
-- **ORM:** Hibernate/JPA
+### Student
+- Sign in using an authorized institutional Google account.
+- View assigned deliverables and submission requirements.
+- Submit individual or team deliverables.
+- Track submission status and deadlines.
+- View submission history and grades.
+- Manage profile information and profile photo.
+
+### Teacher
+- Sign in using an authorized teacher Google account.
+- Create, edit, publish, and manage deliverables.
+- Manage students and class members.
+- Monitor student submissions.
+- Review submissions and provide grades and feedback.
+- View submission analytics.
+- Manage teacher notification settings.
+
+### Administrator
+- Sign in using administrator email and password.
+- Manage student and teacher accounts.
+- Create and manage authorized user accounts.
+- Activate and deactivate accounts.
+- Monitor system users and administration activities.
 
 ---
 
-## 📋 Prerequisites
+## Tech Stack
 
-Before you begin, ensure you have:
+| Component       | Technology |
+|-----------------|------------|
+| Frontend        | React.js 19, Vite 7 |
+| Backend         | Java 25, Spring Boot 4.0.0 |
+| Database        | Supabase PostgreSQL |
+| Storage         | Supabase Storage |
+| Authentication  | Google Sign-In, JWT |
+| Security        | Spring Security |
+| ORM             | Hibernate/JPA |
+| Deployment      | Vercel, Render |
+| Version Control | Git and GitHub |
 
-- **Java 25 or higher** - [Download](https://www.oracle.com/java/technologies/downloads/)
-- **Maven 3.9+** - [Download](https://maven.apache.org/download.cgi)
-- **Node.js 18+** - [Download](https://nodejs.org/)
-- **Git** - [Download](https://git-scm.com/)
-- **Supabase Account** - [Sign up](https://supabase.com/)
+---
 
-Verify installation:
+## Prerequisites
+
+Before running the project, install:
+
+- Java 25 or higher
+- Maven 3.9+
+- Node.js 18 or higher
+- Git
+- Supabase account
+
+Verify your installations:
 
 ```bash
-java --version    # Should show 25.x.x or higher
-mvn --version     # Should show 3.9.x
-node --version    # Should show 18.x.x or higher
+java --version
+mvn --version
+node --version
+git --version
 ```
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
-### 1. Clone Repository
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/DeliverEase.git
-cd DeliverEase
+git clone https://github.com/ChescaAbella/capstone-1.git
+cd capstone-1
 ```
 
-### 2. Get Credentials from Team Lead
+### 2. Configure the Backend
 
-⚠️ **Important:** You need these credentials to run the project:
-
-- Database password
-- OAuth Client ID
-- OAuth Client Secret
-
----
-
-## ⚙️ Backend Setup (Spring Boot)
-
-### Step 1: Configure Application Properties
+Navigate to the backend directory:
 
 ```bash
 cd backend
-
-# Copy template to create config file (Windows)
-copy src\main\resources\application.properties.example src\main\resources\application.properties
-
-# For Mac/Linux:
-cp src/main/resources/application.properties.example src/main/resources/application.properties
 ```
 
-### Step 2: Set Environment Variables
+Configure the required application properties and environment variables using the project's configuration files.
 
-Create a `.env` file in the `backend` directory with your Supabase credentials:
+Required configuration includes:
 
-```properties
-SUPABASE_HOST=your-project.supabase.co
-SUPABASE_DB_NAME=postgres
-SUPABASE_USERNAME=postgres
-SUPABASE_PASSWORD=your-database-password
+- Supabase database connection
+- Supabase database credentials
+- Supabase Storage configuration
+- Google authentication credentials
+- JWT configuration
 
-# OAuth credentials (optional, for Google login)
-SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_ID=your-client-id
-SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_SECRET=your-client-secret
-```
+Do not share or commit actual credentials.
 
-Or set them as system environment variables before running the application.
+### 3. Run the Backend
 
-### Step 3: Run Backend
+From the backend directory:
 
 ```bash
-# Install dependencies and run
 mvn clean install -DskipTests
 mvn spring-boot:run
 ```
 
-✅ **Success indicators:**
+The backend normally runs at:
 
-- `Started DeliverEaseApplication in X seconds`
-- `Tomcat started on port 8080`
+`http://localhost:8080`
 
-🧪 **Test:** Open http://localhost:8080/api/auth/test
+### 4. Configure the Frontend
 
-- Should display: `"Backend is working!"`
-
----
-
-## 🎨 Frontend Setup (React + Vite)
-
-### Frontend-only demo mode
-
-The frontend can be opened without starting the Spring Boot backend. It includes local mock data for the main demo workflows.
-
-From the repository root, run:
-
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-
-Open the URL printed by Vite, normally **http://localhost:5173**. Use the **Mock User (Dev Only)** panel in the lower-right corner to enter the Student, Teacher, or Admin view.
-
-Frontend-only demo mode does not provide real Google authentication, Supabase persistence, or production file storage. Start the backend as well when testing those features.
-
-#### Teacher demo without the backend
-
-1. Start the frontend using the commands above.
-2. Open **http://localhost:5173**.
-3. In **Mock User (Dev Only)**, select **Teacher**.
-4. Open the teacher dashboard tabs or sidebar:
-   - **Deliverables**: create, edit, publish, and delete assignments; view and grade mock student submissions.
-   - **Class Members**: view local mock students and teams.
-   - **Analytics**: view completion and grading metrics from the local mock assignments.
-   - **Settings**: save local notification preferences.
-5. To test a different role, select **Student** or **Admin** in the same mock-user panel.
-
-The frontend automatically intercepts `/api/*` requests in demo mode, so no Java process, database, `.env` file, or `VITE_API_BASE_URL` setting is required. Changes made in the demo are held in browser memory/local storage and are not shared with other users. Refreshing the page may reset assignment and grading data; use the browser's local-storage tools to clear stale demo data if necessary.
-
-### Step 1: Configure Environment Variables
+Open another terminal and navigate to the frontend directory:
 
 ```bash
 cd frontend
-
-# Copy template to create config file (Windows)
-copy .env.example .env.local
-
-# For Mac/Linux:
-cp .env.example .env.local
+npm install
 ```
 
-### Step 2: Fill in OAuth Client ID
-
-Open `frontend/.env.local` and update:
+Configure the frontend environment variables in `frontend/.env.local`:
 
 ```env
-VITE_GOOGLE_CLIENT_ID=your-actual-client-id.apps.googleusercontent.com
 VITE_API_BASE_URL=http://localhost:8080
+VITE_GOOGLE_CLIENT_ID=your-google-client-id
 ```
 
-### Step 3: Run Frontend
+Use the actual Google OAuth Client ID configured for the project.
+
+### 5. Run the Frontend
 
 ```bash
-# Install dependencies
-npm install
-
-# Start development server
 npm run dev
 ```
 
-✅ **Success indicators:**
+The frontend normally runs at:
 
-- `VITE v7.x.x ready in xxx ms`
-- `Local: http://localhost:5173/`
+`http://localhost:5173`
 
-🧪 **Test:** Open http://localhost:5173
-
-- Should display the login page
+Open the local URL in your browser to access DeliverEase.
 
 ---
 
-## 🔐 Security Notes
+## Authentication and User Access
 
-### ⚠️ Files You Should NEVER Commit:
+DeliverEase implements role-based authentication and access control.
 
-These files contain sensitive credentials and are excluded via `.gitignore`:
+| Role | Authentication | Account Access |
+|---------|---|---|
+| Student | Google Sign-In | Must be authorized by the teacher or administrator. |
+| Teacher | Google Sign-In | Teacher accounts are created or authorized by the
+administrator. |
+| Admin | Email and Password | Administrator credentials are required. |
 
-- `backend/src/main/resources/application.properties` (real credentials)
-- `capstone-project/.env.local` (real credentials)
-- `capstone-project/.env` (any environment file without .example)
-
-### ✅ Files Safe to Commit:
-
-These are templates without real credentials:
-
-- `backend/src/main/resources/application.properties.example`
-- `capstone-project/.env.example`
+**Important:**
+- Students cannot register their own accounts.
+- Teachers cannot register their own accounts.
+- Only authorized accounts can access their respective dashboards.
+- Each user is redirected to the dashboard corresponding to their role.
 
 ---
 
-## 🧪 Testing the Full System
+## File Upload Requirements
 
-### Integration Test
+### Deliverable Submissions
 
-**Terminal 1 - Start Backend:**
+- Maximum file size is determined by the deliverable's configured limit.
+- The default configured maximum is 50 MB.
+- Supported file formats depend on the deliverable's allowed file extensions.
+
+### Profile Photos
+
+- Supported formats: JPEG, PNG, and WebP.
+- Maximum file size: 5 MB.
+
+---
+
+## Project Structure
+
+```text
+capstone-1/
+│
+├── backend/
+│   ├── src/
+│   │   └── main/
+│   │       ├── java/
+│   │       └── resources/
+│   └── pom.xml
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   └── assets/
+│   ├── package.json
+│   └── vite.config.js
+│
+├── README.md
+└── .gitignore
+```
+
+*This is a simplified overview of the project structure.*
+
+---
+
+## Testing the Full System
+
+1. Start the Spring Boot backend.
+2. Start the React frontend.
+3. Open `http://localhost:5173`.
+4. Sign in using an authorized account.
+5. Verify that the correct role-based dashboard appears.
+6. Test the corresponding features for Student, Teacher, or Admin.
+
+---
+
+## Deployment
+
+DeliverEase uses the following deployment services:
+
+| Component | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend | Render |
+| Database | Supabase PostgreSQL |
+| File Storage | Supabase Storage |
+
+Production URLs:
+
+- Frontend: https://deliverease-two.vercel.app
+- Backend: https://capstone-1-backend-sn1h.onrender.com
+
+---
+
+## Security Notes
+
+Never commit the following:
+
+- Actual database passwords.
+- Google OAuth client secrets.
+- JWT secrets.
+- Private environment configuration files.
+- Other sensitive credentials.
+
+Use environment variables and ensure sensitive configuration files are excluded through `.gitignore`.
+
+---
+
+## Development Commands
+
+### Backend
 
 ```bash
 cd backend
+
+mvn clean install
 mvn spring-boot:run
+mvn test
 ```
 
-Wait for: `Started DeliverEaseApplication`
-
-**Terminal 2 - Start Frontend:**
+### Frontend
 
 ```bash
 cd frontend
+
 npm install
 npm run dev
-```
-
-Wait for: `Local: http://localhost:5173/`
-
-**Browser Test:**
-
-1. Open http://localhost:5173
-2. Click "Sign in with Google"
-3. Sign in with your email
-4. Should redirect to role-based dashboard
-
----
-
-## 🐛 Troubleshooting
-
-### Backend Issues
-
-**Problem:** `Connection refused` or `Authentication failed`
-
-**Solution:**
-
-- Verify database password in `application.properties`
-- Check internet connection
-- Contact team lead for correct credentials
-
-**Problem:** `Port 8080 already in use`
-
-**Solution (Windows PowerShell):**
-
-```powershell
-netstat -ano | findstr :8080
-taskkill /PID <PID> /F
-```
-
-**Mac/Linux:**
-
-```bash
-lsof -ti:8080 | xargs kill -9
-```
-
-### Frontend Issues
-
-**Problem:** `Network Error` or `CORS error`
-
-**Solution:**
-
-- Ensure backend is running on port 8080
-- Check `VITE_API_BASE_URL` in `.env.local`
-- Clear browser cache and reload
-
-**Problem:** Google Sign-In not working
-
-**Solution:**
-
-- Verify `VITE_GOOGLE_CLIENT_ID` in `.env.local`
-- Contact team lead for correct credentials
-- Ensure you're added as test user in Google Cloud Console
-
-**Problem:** Port 5173 already in use
-
-**Solution (Windows PowerShell):**
-
-```powershell
-netstat -ano | findstr :5173
-taskkill /PID <PID> /F
-```
-
-**Problem:** Module not found errors
-
-**Solution:**
-
-```bash
-# Clear node_modules and reinstall
-rm -r node_modules, package-lock.json
-npm install
-npm run dev
+npm run build
+npm run preview
 ```
 
 ---
 
-## 📚 API Documentation
+## Project Scope
 
-### Authentication Endpoints
+DeliverEase focuses on deliverable submission, tracking, validation, user management, and monitoring.
 
-| Method | Endpoint                        | Description                          |
-| ------ | ------------------------------- | ------------------------------------ |
-| POST   | `/api/auth/register`            | Register with email and password     |
-| POST   | `/api/auth/register-oauth`      | Register/login with OAuth provider   |
-| POST   | `/api/auth/login`               | Login with credentials               |
-| POST   | `/api/auth/verify/{token}`      | Verify email address                 |
-| GET    | `/api/auth/test`                | Health check endpoint                |
+The following are outside the current project scope:
 
-### User Profile Endpoints
-
-| Method | Endpoint                        | Description                          |
-| ------ | ------------------------------- | ------------------------------------ |
-| GET    | `/api/users/{id}`               | Get user profile                     |
-| PUT    | `/api/users/{id}`               | Update user profile                  |
-
-### Admin Management Endpoints
-
-| Method | Endpoint                          | Description                          |
-| ------ | --------------------------------- | ------------------------------------ |
-| GET    | `/api/admin/users`                | List all users (admin only)          |
-| GET    | `/api/admin/users/{id}`           | Get user details (admin only)        |
-| POST   | `/api/admin/users`                | Create new user (admin only)         |
-| PUT    | `/api/admin/users/{id}`           | Update user (admin only)             |
-| PUT    | `/api/admin/users/{id}/role`      | Change user role (admin only)        |
-| PUT    | `/api/admin/users/{id}/deactivate`| Deactivate user (admin only)         |
-| PUT    | `/api/admin/users/{id}/reactivate`| Reactivate user (admin only)         |
-| GET    | `/api/admin/audit-logs`           | Get all audit logs (admin only)      |
-| GET    | `/api/admin/audit-logs/user/{id}` | Get audit logs for user (admin only) |
-
-### Deliverable Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/deliverables` | List all deliverables |
-| POST | `/api/deliverables` | Create deliverable |
-| PUT | `/api/deliverables/:id` | Update deliverable |
-| DELETE | `/api/deliverables/:id` | Delete deliverable |
+- Full Learning Management System (LMS).
+- Video conferencing.
+- Fully automated grading.
+- Unverified third-party integrations.
 
 ---
 
-## 🛠️ Development Commands
+## Project Documentation
 
-```bash
-# Backend Commands
-cd backend
-mvn clean install          # Install dependencies
-mvn spring-boot:run        # Start development server
-mvn test                   # Run tests
+The project documentation includes:
 
-# Frontend Commands
-cd capstone-project
-npm install                # Install dependencies
-npm run dev                # Start dev server
-npm run build              # Build for production
-npm run preview            # Preview production build
-```
+- Software Project Management Plan (SPMP)
+- Software Test Documentation (STD)
+- Requirements Traceability Matrix (RTM)
+- SMART Goal Matrix
 
 ---
 
-## 📊 Project Status
-
-**Current Version:** 0.4.0 (Module 1: Complete + Admin Management)  
-**Status:** Full authentication, profile management, and admin controls implemented  
-**Last Updated:** December 2025
-
-### Completed ✅
-- User registration with institutional email validation
-- Email verification workflow with token expiry
-- OAuth 2.0 infrastructure (Google ready)
-- Role-based access control (Contributor, Manager, Admin)
-- User profile management and editing
-- Admin dashboard with user management
-- Admin role and account administration
-- Audit logging for all admin actions
-- Account activation/deactivation
-- Role assignment and revocation
-- Contributor, Manager, and Admin dashboards
-- Responsive design across all pages
-- Reusable component library
-- Spring Boot backend with Spring Security
-- Supabase PostgreSQL integration
-
-### In Progress 🔄
-- Gmail API integration for email sending
-- Google OAuth 2.0 complete implementation
-- Module 2: Deliverable Tracker
-
-### Planned 📋
-- Email notifications
-- Mobile application
-- Advanced analytics
-- Workflow automation
-
----
-
-## 📝 License
+## License
 
 This project is developed as an educational capstone project.
 
 ---
 
-## 👥 Team Members
+## Team Members
 
-| Name                             | Role                                  | CIT-U Email                     | GitHub                                           |
-| -------------------------------- | ------------------------------------- | ------------------------------- | ------------------------------------------------ |
-| **Abella, Franchesca Louise R.** | Frontend Developer | franchescalouise.abella@cit.edu | [@chescaabella](https://github.com/chescaabella) |
-| **Alcarez, Johannah Rhey S.** | Frontend Developer    | johannahrhey.alcarez@cit.edu | [@lovenahnah](https://github.com/lovenahnah) |
-| **Gilbuena, Chelter Matthew T.** | Backend Developer     | cheltermatthew.gilbuena@cit.edu    | [@cm6322](https://github.com/cm6322)   |
-| **Morre, Lyndon Luke A.** | Backend Developer      | lyndonluke.morre@cit.edu     | [@Mores20](https://github.com/Mores20)         |
-
+| Name | Role | CIT-U Email | GitHub |
+|---|---|---|---|
+|Abella, Franchesca Louise R.| Frontend Developer | franchescalouise.abella@cit.edu | @chescaabella|
+| Alcarez, Johannah Rhey S. | Frontend Developer | johannahrhey.alcarez@cit.edu | @lovenahnah
+| Gilbuena, Chelter Matthew T. | Backend Developer | cheltermatthew.gilbuena@cit.edu |	@cm6322 |
+| Tabar, Abigal Ella C. | Backend Developer | abigailella.tabar@cit.edu |@abigailtabar|
+| Cagigas, Ma. Angelica C. | Backend Developer | maangelica.cagigas@cit.edu | 
 ---
 
-## 📞 Support
+## Support
 
 For issues, feature requests, or questions:
-- Open an issue on GitHub
-- Contact the development team
+
+- Open an issue in the GitHub repository.
+- Contact the development team.
 
 ---
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
-- **IT Department Faculty** - For guidance and support
-- **Supabase** - For managed PostgreSQL database and real-time capabilities
-- **Google Cloud Platform** - For OAuth authentication
-- **Spring Framework** - For enterprise Java development
+- **IT Department Faculty** - For guidance and support.
+- **Supabase** - For database and storage services.
+- **Google Cloud Platform** - For authentication services.
+- **Spring Framework** - For backend development.
 
 ---
 
-**DeliverEase** - Making Deliverable Tracking Easy 📦  
-*Built with React + Vite and Spring Boot for modern applications*
+**DeliverEase - Making Deliverable Tracking Easy.**
+
+*Built with React, Vite, and Spring Boot.*

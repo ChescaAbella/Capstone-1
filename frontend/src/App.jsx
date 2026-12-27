@@ -9,7 +9,6 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
 import { VerificationPage } from './pages/VerificationPage';
 import { ProfilePage } from './pages/Profile/ProfilePage';
 import TeacherLogin from './pages/TeacherLogin';//update
@@ -23,13 +22,14 @@ import DeliverableSubmitPage from './pages/Student/DeliverableSubmit';
 import HistoryPage from './pages/Student/History';
 import AssignmentsPage from './pages/Student/Assignments';
 
-import MockUserPanel from './components/MockUserPanel';
+//import MockUserPanel from './components/MockUserPanel';
 import TeacherDeliverables from './pages/Teacher/TeacherDeliverables';
 import ClassMembers from './pages/Teacher/ClassMembers';
 import Analytics from './pages/Teacher/Analytics';
 import Settings from './pages/Teacher/Settings';
 
 import AdminLoginPage from './pages/AdminLoginPage';
+
 
 import './styles/global.css';
 
@@ -107,7 +107,6 @@ function AppContent() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />{/*update*/}
       <Route path="/teacher/login" element={<TeacherLogin />} />{/*update*/}
-      <Route path="/register" element={<RegisterPage />} />
       <Route path="/verify" element={<VerificationPage />} />
 
       {/* Profile */}
@@ -181,41 +180,41 @@ function AppContent() {
       />
 
       {/* Teacher Routes */}
-      <Route
-        path="/deliverables"
-        element={
-          <ProtectedRoute requiredRole="TEACHER">
-            <TeacherDeliverables />
-          </ProtectedRoute>
-        }
-      />
+<Route
+  path="/deliverables"
+  element={
+    <ProtectedRoute requiredRole="TEACHER" loginPath="/teacher/login">
+      <TeacherDeliverables />
+    </ProtectedRoute>
+  }
+/>
 
-      <Route
-        path="/team"
-        element={
-          <ProtectedRoute requiredRole="TEACHER">
-            <ClassMembers />
-          </ProtectedRoute>
-        }
-      />
+<Route
+  path="/team"
+  element={
+    <ProtectedRoute requiredRole="TEACHER" loginPath="/teacher/login">
+      <ClassMembers />
+    </ProtectedRoute>
+  }
+/>
 
-      <Route
-        path="/analytics"
-        element={
-          <ProtectedRoute requiredRole="TEACHER">
-            <Analytics />
-          </ProtectedRoute>
-        }
-      />
+<Route
+  path="/analytics"
+  element={
+    <ProtectedRoute requiredRole="TEACHER" loginPath="/teacher/login">
+      <Analytics />
+    </ProtectedRoute>
+  }
+/>
 
-      <Route
-        path="/settings"
-        element={
-          <ProtectedRoute requiredRole="TEACHER">
-            <Settings />
-          </ProtectedRoute>
-        }
-      />
+<Route
+  path="/settings"
+  element={
+    <ProtectedRoute requiredRole="TEACHER" loginPath="/teacher/login">
+      <Settings />
+    </ProtectedRoute>
+  }
+  />
 
       {/* Unknown Routes */}
       <Route path="*" element={<Navigate to="/" replace />} />
@@ -229,7 +228,6 @@ function App() {
     <Router>
       <AuthProvider>
         <AppContent />
-        <MockUserPanel />
       </AuthProvider>
     </Router>
   );

@@ -250,20 +250,26 @@ public LoginResponse authenticateWithGoogle(String googleToken)
             throw new Exception("This account is not authorized.");
         }
 
-        // 5. Update Google account information
+       // 5. Update Google account information
         user.setAuthProvider("google");
         user.setEmailVerified(true);
         user.setAccountStatus("ACTIVE");
-
-        if (name != null && !name.isBlank()) {
-            user.setName(name);
-        } else if (user.getName() == null || user.getName().isBlank()) {
-            user.setName(email.substring(0, email.indexOf("@")));
+        
+       // Only update name if the database name is empty
+         if (user.getName() == null || user.getName().isBlank()) {
+            if (name != null && !name.isBlank()) {
+                user.setName(name);
+            } else {
+                user.setName(email.substring(0, email.indexOf("@")));
+            }
         }
 
-        if (picture != null && !picture.isBlank()) {
-            user.setPictureUrl(picture);
-        }
+// Only update picture if the database picture is empty
+if (user.getPictureUrl() == null || user.getPictureUrl().isBlank()) {
+    if (picture != null && !picture.isBlank()) {
+        user.setPictureUrl(picture);
+    }
+}
 
         // 6. Save account
         user = userRepository.save(user);

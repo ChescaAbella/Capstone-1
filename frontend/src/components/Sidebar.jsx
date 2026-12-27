@@ -8,9 +8,20 @@ const Sidebar = ({ role }) => {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  const currentRole = (user?.role || role || '').toUpperCase();
+
+  logout();
+
+  if (currentRole === 'TEACHER') {
+    navigate('/teacher/login', { replace: true });
+  } else if (currentRole === 'STUDENT') {
+    navigate('/login', { replace: true });
+  } else if (currentRole === 'ADMIN') {
+    navigate('/admin/login', { replace: true });
+  } else {
+    navigate('/', { replace: true });
+  }
+};
 
   const handleProfileClick = () => {
     navigate('/profile');

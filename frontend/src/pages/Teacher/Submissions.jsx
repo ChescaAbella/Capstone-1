@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -395,8 +394,6 @@ const Submissions = () => {
         const message = await response.text();
         throw new Error(message || 'Failed to submit grade');
       }
-
-      const gradedStudentId = selectedStudent.id;
 
       setSelectedStudent(null);
       setGradeData({ grade: '', feedback: '' });
@@ -938,13 +935,13 @@ const Submissions = () => {
         </div>
       )}
 
-      {/* Grade Student Modal */}
+      {/* Student Details and Grade Modal */}
       {selectedStudent && (
         <div className="modal-overlay">
           <div
             className="form-section grade-modal"
             style={{
-              width: 'min(500px, 92vw)',
+              width: 'min(520px, 92vw)',
               maxHeight: '85vh',
               overflowY: 'auto',
               padding: '24px',
@@ -952,31 +949,19 @@ const Submissions = () => {
             }}
           >
             <div className="form-header">
-              <h2>
-                {selectedStudent.submissionStatus === 'GRADED'
-                  ? 'Edit Grade'
-                  : 'Grade Student'}
-              </h2>
-
+              <h2>Student Submission</h2>
               <button
                 type="button"
                 className="close-btn"
                 onClick={handleCloseGradeModal}
-                aria-label="Close"
                 disabled={savingGrade}
+                aria-label="Close"
               >
                 ×
               </button>
             </div>
 
-            <div
-              className="grade-modal-content"
-              style={{
-                display: 'grid',
-                gap: '16px',
-                marginTop: '20px',
-              }}
-            >
+            <div style={{ display: 'grid', gap: '14px', marginTop: '20px' }}>
               <div className="form-group">
                 <label>Student Name</label>
                 <p>{selectedStudent.studentName || 'Unknown Student'}</p>
@@ -993,8 +978,42 @@ const Submissions = () => {
               </div>
 
               <div className="form-group">
-                <label>Grade (0–100) *</label>
+                <label>Submission Status</label>
+                <p>{selectedStudent.submissionStatus || '-'}</p>
+              </div>
 
+              <div className="form-group">
+                <label>Submitted Date</label>
+                <p>
+                  {selectedStudent.submittedAt
+                    ? new Date(selectedStudent.submittedAt).toLocaleString()
+                    : '-'}
+                </p>
+              </div>
+
+              <div className="form-group">
+                <label>Submitted File</label>
+                {selectedStudent.fileName ? (
+                  selectedStudent.fileSignedUrl ? (
+                    <a
+                      href={selectedStudent.fileSignedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ overflowWrap: 'anywhere' }}
+                    >
+                      <span aria-hidden="true">📄 </span>
+                      {selectedStudent.fileName}
+                    </a>
+                  ) : (
+                    <p>{selectedStudent.fileName} (File link unavailable)</p>
+                  )
+                ) : (
+                  <p>No file submitted</p>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label>Grade (0–100) *</label>
                 <input
                   type="number"
                   name="grade"
@@ -1010,7 +1029,6 @@ const Submissions = () => {
 
               <div className="form-group">
                 <label>Feedback</label>
-
                 <textarea
                   name="feedback"
                   value={gradeData.feedback}
@@ -1022,23 +1040,14 @@ const Submissions = () => {
               </div>
             </div>
 
-            <div
-              className="form-actions"
-              style={{
-                marginTop: '24px',
-                display: 'flex',
-                gap: '10px',
-                justifyContent: 'flex-end',
-              }}
-            >
+            <div className="form-actions" style={{ marginTop: '24px' }}>
               <Button
                 variant="primary"
                 onClick={handleSubmitGrade}
                 disabled={savingGrade}
               >
-                {savingGrade ? 'Saving...' : 'Save Grade'}
+                {savingGrade ? 'Saving...' : 'Save Changes'}
               </Button>
-
               <Button
                 variant="secondary"
                 onClick={handleCloseGradeModal}
@@ -1233,18 +1242,26 @@ const Submissions = () => {
                       <th>Status</th>
                       <th>Submitted</th>
                       <th>Grade</th>
-                      <th>Actions</th>
                     </tr>
                   </thead>
 
                   <tbody>
                     {submittedStudents.map((ss) => (
-                      <tr key={ss.id}>
-
+                      <tr
+                        key={ss.id}
+                        onClick={() => handleOpenGradeModal(ss)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleOpenGradeModal(ss);
+                          }
+                        }}
+                        tabIndex={0}
+                        style={{ cursor: 'pointer' }}
+                      >
                         <td>{ss.studentName || 'Unknown Student'}</td>
                         <td>{ss.studentEmail || '-'}</td>
                         <td>{ss.teamCode || '-'}</td>
-
                         <td>
                           <span
                             className={`status-badge ${(ss.submissionStatus || '').toLowerCase()}`}
@@ -1252,13 +1269,11 @@ const Submissions = () => {
                             {ss.submissionStatus}
                           </span>
                         </td>
-
                         <td>
                           {ss.submittedAt
                             ? new Date(ss.submittedAt).toLocaleDateString()
                             : '-'}
                         </td>
-
                         <td>
                           {ss.grade !== null && ss.grade !== undefined ? (
                             <span className="grade">{ss.grade}%</span>
@@ -1266,19 +1281,6 @@ const Submissions = () => {
                             <span className="no-grade">Not graded</span>
                           )}
                         </td>
-
-                        <td>
-                          <Button
-                            size="small"
-                            variant="primary"
-                            onClick={() => handleOpenGradeModal(ss)}
-                          >
-                            {ss.submissionStatus === 'GRADED'
-                              ? 'Edit Grade'
-                              : 'Grade'}
-                          </Button>
-                        </td>
-
                       </tr>
                     ))}
                   </tbody>

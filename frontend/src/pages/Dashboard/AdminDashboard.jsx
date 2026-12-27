@@ -19,12 +19,13 @@ const AdminDashboard = () => {
   const isMockAdmin =
     import.meta.env.DEV && token?.startsWith('dev-');
 
-  console.log('Is Mock Admin:', isMockAdmin);
-  console.log('Admin ID:', user?.id);
-  console.log('API BASE URL:', API_BASE_URL);
-
   const [showAddUser, setShowAddUser] = useState(false);
   const [users, setUsers] = useState([]);
+  const [activityLog, setActivityLog] = useState([]);
+
+  const [loadingActivity, setLoadingActivity] = useState(true);
+  const [activityError, setActivityError] = useState('');
+  const [usersError, setUsersError] = useState('');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -35,9 +36,8 @@ const AdminDashboard = () => {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
-  const [usersError, setUsersError] = useState('');
 
-  // Load users.
+  // Load Users
   useEffect(() => {
     if (!user?.id) return;
 
@@ -83,25 +83,18 @@ const AdminDashboard = () => {
       try {
         setUsersError('');
 
-        const requestUrl = `${API_BASE_URL}/api/admin/users`;
-
-        console.log('Loading users from:', requestUrl);
-
-        const response = await fetch(requestUrl, {
-          method: 'GET',
-         headers: {
-  'Authorization': `Bearer ${token}`,
-  'X-User-Id': String(user.id),
-},
-        });
-
-        console.log('Load Users Response URL:', response.url);
-        console.log('Load Users HTTP Status:', response.status);
+        const response = await fetch(
+          `${API_BASE_URL}/api/admin/users`,
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'X-User-Id': String(user.id),
+            },
+          }
+        );
 
         const responseText = await response.text();
-
-        console.log('Load Users Response Body:', responseText);
-
         const data = responseText ? JSON.parse(responseText) : [];
 
         if (!response.ok) {
@@ -133,54 +126,86 @@ const AdminDashboard = () => {
     };
 
     fetchUsers();
-  }, [user?.id, isMockAdmin, API_BASE_URL]);
+  }, [user?.id, token, isMockAdmin, API_BASE_URL]);
 
+  // Load Activity Log
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const fetchActivityLog = async () => {
+      try {
+        setLoadingActivity(true);
+        setActivityError('');
+
+        const response = await fetch(
+          `${API_BASE_URL}/api/admin/audit-logs`,
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'X-User-Id': String(user.id),
+            },
+          }
+        );
+
+        const responseText = await response.text();
+        const data = responseText ? JSON.parse(responseText) : [];
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || data.message ||
+            'Unable to load activity logs.'
+          );
+        }
+
+        if (!Array.isArray(data)) {
+          throw new Error('Unexpected activity log response.');
+        }
+
+        console.log('Audit Log Response:', data);
+        setActivityLog(data);
+      } catch (error) {
+        console.error('Activity Log Error:', error);
+        setActivityError(error.message);
+      } finally {
+        setLoadingActivity(false);
+      }
+    };
+
+    fetchActivityLog();
+  }, [user?.id, token, API_BASE_URL]);
+
+  // System Statistics
   const systemStats = [
-    { id: 1, name: 'Total Users', value: '150', icon: '👥' },
-    { id: 2, name: 'Active Sessions', value: '45', icon: '🔗' },
-    { id: 3, name: 'Total Submissions', value: '2,450', icon: '📤' },
-    { id: 4, name: 'System Uptime', value: '99.9%', icon: '⚡' },
-  ];
-
-  const activityLog = [
     {
       id: 1,
-      action: 'User Registration',
-      user: 'New User',
-      timestamp: '5 mins ago',
-      type: 'success',
+      name: 'Total Users',
+      value: users.length,
+      icon: '👥',
     },
     {
       id: 2,
-      action: 'Project Created',
-      user: 'Project Manager',
-      timestamp: '2 hours ago',
-      type: 'success',
+      name: 'Active Sessions',
+      value: 45,
+      icon: '🔗',
     },
     {
       id: 3,
-      action: 'Submission Uploaded',
-      user: 'John Doe',
-      timestamp: '3 hours ago',
-      type: 'success',
+      name: 'Total Submissions',
+      value: '2,450',
+      icon: '📤',
     },
     {
       id: 4,
-      action: 'User Deactivated',
-      user: 'Bob Johnson',
-      timestamp: '1 day ago',
-      type: 'warning',
+      name: 'System Uptime',
+      value: '99.9%',
+      icon: '⚡',
     },
   ];
 
-  // Create a Teacher account.
+  // Create a Teacher account
   const handleCreateUser = async (event) => {
     event.preventDefault();
-
-    console.log('========== CREATE USER START ==========');
-    console.log('CREATE USER FUNCTION CALLED');
-    console.log('Is Mock Admin:', isMockAdmin);
-    console.log('Admin ID:', user?.id);
 
     if (saving) return;
 
@@ -222,67 +247,47 @@ const AdminDashboard = () => {
           'Mock Teacher added for testing only. This account was NOT saved to Supabase.'
         );
       } else {
-        const requestBody = {
-          name,
-          email,
-          role: formData.role,
-          passwordHash: null,
-        };
-
-        const requestUrl = `${API_BASE_URL}/api/admin/users`;
-
-        console.log('Create User Request URL:', requestUrl);
-        console.log('Create User Request Body:', requestBody);
-        console.log('Create User Admin ID:', user.id);
-        console.log('ABOUT TO SEND CREATE USER REQUEST');
-
-        const response = await fetch(requestUrl, {
-          method: 'POST',
-          headers: {
-  'Content-Type': 'application/json',
-  'Authorization': `Bearer ${token}`,
-  'X-User-Id': String(user.id),
-},
-          body: JSON.stringify(requestBody),
-        });
-
-        console.log('========== CREATE USER RESPONSE ==========');
-        console.log('Response URL:', response.url);
-        console.log('HTTP STATUS:', response.status);
-        console.log('Response OK:', response.ok);
-        console.log('Response Type:', response.type);
+        const response = await fetch(
+          `${API_BASE_URL}/api/admin/users`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+              'X-User-Id': String(user.id),
+            },
+            body: JSON.stringify({
+              name,
+              email,
+              role: formData.role,
+              passwordHash: null,
+            }),
+          }
+        );
 
         const responseText = await response.text();
-
-        console.log('Raw Response Body:', responseText);
 
         let result;
 
         try {
           result = responseText ? JSON.parse(responseText) : {};
-        } catch (parseError) {
-          console.error('Response JSON parsing error:', parseError);
+        } catch {
           throw new Error(
-            'The server returned an invalid response. Check the Console.'
+            'The server returned an invalid response.'
           );
         }
-
-        console.log(
-          'Complete Create User Response:',
-          JSON.stringify(result, null, 2)
-        );
 
         if (!response.ok) {
           throw new Error(
             result.error ||
-              result.message ||
-              `Failed to create user. HTTP ${response.status}`
+            result.message ||
+            `Failed to create user. HTTP ${response.status}`
           );
         }
 
         if (!result.id || !result.email) {
           throw new Error(
-            'The response does not contain a valid saved user ID and email. The account was not added to the dashboard.'
+            'The response does not contain a valid saved user ID and email.'
           );
         }
 
@@ -310,17 +315,15 @@ const AdminDashboard = () => {
       });
 
       setShowAddUser(false);
-
-      console.log('CREATE USER PROCESS COMPLETED');
     } catch (error) {
       console.error('Create User error:', error);
       setFormError(error.message);
     } finally {
       setSaving(false);
-      console.log('========== CREATE USER END ==========');
     }
   };
 
+  // User Management Columns
   const userColumns = [
     {
       key: 'name',
@@ -369,6 +372,7 @@ const AdminDashboard = () => {
     },
   ];
 
+  // Activity Log Columns
   const activityColumns = [
     {
       key: 'action',
@@ -407,6 +411,7 @@ const AdminDashboard = () => {
 
   return (
     <DashboardLayout role="ADMIN">
+      {/* Welcome */}
       <div className="welcome-section">
         <h1>Welcome, {user?.name?.split(' ')[0]}! 👋</h1>
         <p>System overview and management tools</p>
@@ -436,11 +441,17 @@ const AdminDashboard = () => {
             setShowAddUser(true);
           }}
         >
-          + Add User
+          + Add Teacher
         </Button>
 
-        <Button variant="secondary" type="button">
-          Generate Report
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => {
+            alert('Report generation will be implemented later.');
+          }}
+        >
+          📊 Generate Report
         </Button>
       </div>
 
@@ -448,23 +459,39 @@ const AdminDashboard = () => {
         <p className="success-message">{formSuccess}</p>
       )}
 
-      {usersError && (
-        <p className="error-message">{usersError}</p>
-      )}
-
-      {/* Users Management */}
+      {/* User Management */}
       <div className="dashboard-section">
         <h2>👥 User Management</h2>
-        <Table columns={userColumns} data={users} />
+
+        {usersError && (
+          <p className="error-message">{usersError}</p>
+        )}
+
+        <Table
+          columns={userColumns}
+          data={users}
+        />
       </div>
 
       {/* Activity Log */}
       <div className="dashboard-section">
         <h2>📋 Activity Log</h2>
-        <Table columns={activityColumns} data={activityLog} />
+
+        {loadingActivity ? (
+          <p>Loading activity logs...</p>
+        ) : activityError ? (
+          <p className="error-message">{activityError}</p>
+        ) : activityLog.length === 0 ? (
+          <p>No activity records found.</p>
+        ) : (
+          <Table
+            columns={activityColumns}
+            data={activityLog}
+          />
+        )}
       </div>
 
-      {/* Add User Modal */}
+      {/* Add Teacher Modal */}
       <Modal
         isOpen={showAddUser}
         title="Add New User"

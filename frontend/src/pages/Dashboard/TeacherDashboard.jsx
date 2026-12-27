@@ -6,6 +6,7 @@ import { Badge } from '../../components/Badge';
 import { useAuth } from '../../context/AuthContext';
 import Submissions from '../Teacher/Submissions';
 import './Dashboard.css';
+import '../Teacher/TeacherPages.css';//update
 
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
@@ -114,12 +115,10 @@ const TeacherDashboard = () => {
         }
 
         if (importResult.status === 'fulfilled') {
+          const importData = importResult.value;
+
           setImportedStudents(
-            getArray(importResult.value, [
-              'students',
-              'importedStudents',
-              'data',
-            ])
+            Array.isArray(importData) ? importData : []
           );
         } else {
           setImportedStudents([]);
@@ -178,6 +177,14 @@ const TeacherDashboard = () => {
         : '0%',
     };
   }, [assignments]);
+
+  const registeredEmails = useMemo(() => {
+  return new Set(
+    students
+      .map((student) => student.email?.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}, [students]);
 
   // Group imported students by batch ID
   const importHistory = useMemo(() => {
@@ -367,19 +374,25 @@ const TeacherDashboard = () => {
                         </td>
 
                         <td>
-                          <Badge
-                            text={
-                              assignment.isPublished
-                                ? 'Published'
-                                : 'Draft'
-                            }
-                            variant={
-                              assignment.isPublished
-                                ? 'success'
-                                : 'default'
-                            }
-                          />
-                        </td>
+                          <span
+                          className={`assignment-status ${
+                            submitted >= total && total > 0 && assignment.isPublished
+                            ? 'completed'
+                            : submitted > 0 && submitted < total && assignment.isPublished
+          ? 'pending'
+          : 'default'
+    }`}
+  >
+    {!assignment.isPublished
+      ? 'Draft'
+      : submitted === 0
+        ? 'Not Started'
+        : submitted >= total
+          ? 'Completed'
+          : 'Pending'}
+  </span>
+</td>
+                        
                       </tr>
                     );
                   })}
@@ -444,18 +457,17 @@ const TeacherDashboard = () => {
                       </td>
 
                       <td>
-                        <Badge
-                          text={
-                            student.isRegistered
-                              ? 'Registered'
-                              : 'Not Registered'
-                          }
-                          variant={
-                            student.isRegistered
-                              ? 'success'
-                              : 'default'
-                          }
-                        />
+                        <span
+  className={`registration-status ${
+    student.isRegistered
+      ? 'registered'
+      : 'not-registered'
+  }`}
+>
+  {student.isRegistered
+    ? 'Registered'
+    : 'Not Registered'}
+</span>
                       </td>
 
                       <td>

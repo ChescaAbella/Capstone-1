@@ -84,7 +84,13 @@ const MemberProfile = ({ userId }) => {
         phone: data.phone || '',
       });
 
-      setAvatarPreview(data.photoUrl || data.pictureUrl || null);
+      const savedPicture = data.pictureUrl || data.photoUrl || null;
+      setAvatarPreview(savedPicture);
+      
+      updateUser({
+        ...data,
+        pictureUrl: savedPicture,
+      });
     } catch (err) {
       console.error('Profile loading error:', err);
       setError(err.message || 'Failed to load profile');
@@ -180,7 +186,7 @@ const MemberProfile = ({ userId }) => {
           headers: getAuthHeaders(),
           body: JSON.stringify({
             name: formData.name,
-            memberId: formData.memberId,
+            studentId: formData.memberId,
             team: formData.team,
             phone: formData.phone,
           }),
@@ -347,12 +353,14 @@ const MemberProfile = ({ userId }) => {
               />
 
               <Input
-                label="Student ID"
-                type="text"
-                name="memberId"
-                value={formData.memberId}
-                disabled
-              />
+              label="Student ID"
+              type="text"
+              name="memberId"
+  value={formData.memberId}
+  onChange={handleChange}
+  placeholder="Enter your Student ID"
+  disabled={saving}
+/>
 
               <Input
                 label="Team"

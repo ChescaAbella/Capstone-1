@@ -19,3 +19,222 @@
   color: var(--success-color);
   margin: 0;
 }
+
+
+/* Class Members toolbar */
+.class-members-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.class-members-toolbar h2 {
+  margin-bottom: 5px;
+}
+
+.class-members-toolbar p {
+  margin: 0;
+  color: #6b7280;
+}
+
+.registration-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.registration-status.registered {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.registration-status.not-registered {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* Authorize Student Modal */
+.authorize-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.6);
+  overflow-y: auto;
+}
+
+.authorize-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+}
+
+.authorize-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 24px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.authorize-modal-header h2 {
+  margin: 0 0 7px;
+  color: #111827;
+}
+
+.authorize-modal-header p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.authorize-modal-close {
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.authorize-modal-body {
+  padding: 24px;
+}
+
+.authorize-modal .form-group {
+  margin-bottom: 20px;
+}
+
+.authorize-modal .form-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: #374151;
+  font-weight: 600;
+}
+
+.authorize-modal .form-group label span {
+  color: #dc2626;
+}
+
+.authorize-modal .form-group input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+}
+
+.authorize-modal .form-group input:focus {
+  border-color: #4F46E5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.authorize-modal .form-group small {
+  display: block;
+  margin-top: 6px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.authorization-confirmation {
+  padding: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.authorization-confirmation label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #374151;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.authorization-confirmation input {
+  margin-top: 3px;
+  accent-color: #4F46E5;
+}
+
+.authorize-modal-error {
+  margin-top: 15px;
+  padding: 12px;
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.authorize-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 18px 24px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.authorize-modal-footer button {
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.authorize-cancel-btn {
+  background: white;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+
+.authorize-confirm-btn {
+  background: #4F46E5;
+  color: white;
+  border: 1px solid #4F46E5;
+}
+
+.authorize-confirm-btn:hover:not(:disabled) {
+  background: #4338CA;
+  border-color: #4338CA;
+}
+
+.authorize-modal-footer button:disabled,
+.authorize-modal-close:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .class-members-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .authorize-student-btn {
+    width: 100%;
+  }
+
+  .authorize-modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .authorize-modal-footer button {
+    width: 100%;
+  }
+}
